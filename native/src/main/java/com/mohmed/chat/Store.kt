@@ -319,6 +319,60 @@ object Store {
             .addOnFailureListener { e -> onDone("مش قادر أبعت الرساله الصوتيه، جرّب تاني") }
     }
 
+    /** عنوان سطر المكالمه زي الويب بالحرف. */
+    fun callLabel(status: String, dir: String): String = when (status) {
+        "missed" -> "مكالمة صوتية فائتة"
+        "rejected" -> if (dir == "out") "المكالمة اترفضت" else "مكالمة صوتية مرفوضة"
+        "answered" -> if (dir == "out") "مكالمة صوتية صادرة" else "مكالمة صوتية واردة"
+        "noanswer" -> "مكالمة صوتية لم يتم الرد عليها"
+        "busy" -> "مكالمة صوتية — كان مشغول"
+        "failed" -> "المكالمة فشلت"
+        else -> "مكالمة صوتية"
+    }
+
+    /**
+     * سطر المكالمه في الشات: اللي بينهي المكالمه هو اللي بيكتبه (سطر واحد لكل مكالمه)،
+     * وبعدها عقدة calls بتتشال بعد شويه عشان مفيش رنه قديمه تفضل معلّقه.
+     */
+    fun logCall(callId: String, status: String, duration: Int) {
+        if (callId.isBlank()) return
+        resolveUsername { name ->
+            val me = canon(name)
+            if (me.isBlank() || me == "@") return@resolveUsername
+            val node = rtdb().child("calls").child(callId)
+            node.get().addOnSuccessListener { snap ->
+                val caller = canon(snap.child("caller").getValue(String::class.java) ?: "")
+                val callee = canon(snap.child("callee").getValue(String::class.java) ?: "")
+                if (caller.isBlank() || callee.isBlank()) {
+                    runCatching { node.removeValue() }
+                    return@addOnSuccessListener
+                }
+                val peer = if (me == caller) callee else caller
+                val dir = if (me == caller) "out" else "in"
+                val label = callLabel(status, dir)
+                val now = System.currentTimeMillis()
+                rtdb().child("chat_messages").child(chatIdFor(me, peer)).child("msgs").push()
+                    .setValue(hashMapOf<String, Any>(
+                        "sender" to me,
+                        "type" to "call",
+                        "callStatus" to status,
+                        "dir" to dir,
+                        "peer" to peer,
+                        "duration" to duration,
+                        "time" to isoNow(),
+                        "seen" to false
+                    ))
+                for (pr in arrayOf(me to peer, peer to me)) {
+                    rtdb().child("chat_user_lists").child(pr.first).child(pr.second)
+                        .setValue(hashMapOf("peer" to pr.second, "lastMsg" to label, "time" to now))
+                }
+                // الحذف بعد ما حالة المكالمه تتفهم من الطرف التاني
+                android.os.Handler(android.os.Looper.getMainLooper())
+                    .postDelayed({ runCatching { node.removeValue() } }, 2500L)
+            }
+        }
+    }
+
     /** إشعار للطرف التاني عن طريق نفس الريلاي اللي الويب بيستخدمه. */
     fun pushSelfTest(onDone: (String) -> Unit) {
         val user = auth.currentUser
@@ -516,6 +570,8 @@ object Store {
                                 "mediaUrl" to c.child("mediaUrl").getValue(String::class.java),
                                 "audioData" to c.child("audioData").getValue(String::class.java),
                                 "dur" to (c.child("dur").getValue(Long::class.java) ?: 0L),
+                                "callStatus" to (c.child("callStatus").getValue(String::class.java) ?: ""),
+                                "dir" to (c.child("dir").getValue(String::class.java) ?: ""),
                                 "ts" to timeOf(c.child("time").getValue()),
                                 "seen" to (c.child("seen").getValue(Boolean::class.java) ?: false)
                             )

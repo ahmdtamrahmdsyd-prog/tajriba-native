@@ -128,14 +128,17 @@ class ChatRoomActivity : Activity() {
             val text = m["text"] as? String ?: ""
             val media = (m["mediaUrl"] as? String) ?: (m["audioData"] as? String)
             val dur = (m["dur"] as? Long)?.toInt() ?: ((m["dur"] as? Double)?.toInt() ?: 0)
-            if (text.isBlank() && media.isNullOrBlank()) return@mapNotNull null
+            val type = m["type"] as? String
+            val callStatus = (m["callStatus"] as? String) ?: ""
+            if (text.isBlank() && media.isNullOrBlank() && callStatus.isBlank()) return@mapNotNull null
             ChatScreen.Msg(
-                text = text,
+                text = if (type == "call") Store.callLabel(callStatus, (m["dir"] as? String) ?: "") else text,
                 time = clockTime((m["ts"] as? Long) ?: 0L),
                 me = (m["from"] as? String) == Store.canon(Store.meName),
-                mediaType = m["type"] as? String,
+                mediaType = type,
                 media = media,
-                dur = dur
+                dur = dur,
+                callStatus = callStatus
             )
         }
         val blockedNow = iBlockedThem || theyBlockedMe
@@ -468,6 +471,7 @@ class ChatRoomActivity : Activity() {
 class ProfileActivity : Activity() {
 
     private var me: UserRow? = null
+    private var myVerified = false
     private var meAvatarBmp: android.graphics.Bitmap? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -477,6 +481,10 @@ class ProfileActivity : Activity() {
         setContentView(content)
         Store.myProfile { row ->
             me = row
+            // علامة التوثيق بتيجي من chat_users زي الهيدر
+            Store.readChatUser(Store.canon(row?.username ?: "")) { _, ver ->
+                if (ver != myVerified) { myVerified = ver; recreate() }
+            }
             if (meAvatarBmp == null && row != null) {
                 meAvatarBmp = decodeAvatarB64(row.avatar)
                 if (meAvatarBmp == null) {
@@ -495,7 +503,8 @@ class ProfileActivity : Activity() {
                 initial = (row?.name?.firstOrNull() ?: 'U').toString(),
                 avatar = meAvatarBmp,
                 appLockAvailable = false,
-                appLockOn = false
+                appLockOn = false,
+                verified = myVerified
             )
             val root = ProfileScreen.build(this, m)
             content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

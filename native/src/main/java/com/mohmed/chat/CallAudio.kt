@@ -336,6 +336,11 @@ class CallActivity : Activity() {
         peer = intent.getStringExtra("peer_name").orEmpty().ifBlank { "مستخدم" }
         incoming = intent.getBooleanExtra("incoming", false)
         cid = intent.getStringExtra("call_id").orEmpty()
+        // مسار صوت المكالمه: سماعه + MODE_IN_COMMUNICATION زي أي مكالمه
+        runCatching {
+            val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+            am.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
+        }
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -363,6 +368,9 @@ class CallActivity : Activity() {
                 }
             },
             onEnd = {
+                // اللي بينهي المكالمه هو اللي بيكتب سطرها في الشات (سطر واحد لكل مكالمه)
+                val secs = if (connectedAt > 0L) ((System.currentTimeMillis() - connectedAt) / 1000L).toInt() else 0
+                Store.logCall(cid, if (connectedAt > 0L) "answered" else "noanswer", secs)
                 CallAudio.end("ended")
                 finish()
             }
@@ -428,6 +436,10 @@ class CallActivity : Activity() {
 
     override fun onDestroy() {
         ticker.removeCallbacks(tick)
+        runCatching {
+            val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+            am.mode = android.media.AudioManager.MODE_NORMAL
+        }
         CallAudio.onState = null
         CallAudio.onEnded = null
         super.onDestroy()

@@ -53,7 +53,11 @@ fun clockTime(ts: Long): String {
     val sfx = if (h < 12) "ص" else "م"
     if (h == 0) h = 12 else if (h > 12) h -= 12
     val mm = if (mi < 10) "0" + mi else "" + mi
-    return h.toString() + ":" + mm + " " + sfx
+    // أرقام عربيه زي الويب (toLocaleTimeString ar-EG)
+    val raw = h.toString() + ":" + mm + " " + sfx
+    val out = StringBuilder()
+    for (ch in raw) out.append(if (ch in '0'..'9') ('٠' + (ch - '0')) else ch)
+    return out.toString()
 }
 
 /** أول شاشة: الدخول النشط على نفس فايربيز، والتبويبات بتشتغل فعلاً. */
@@ -460,6 +464,7 @@ class ChatListActivity : Activity() {
 /** سبلاش: أيقونة التطبيق الحقيقيه + رسمة محادثات، وبيسأل إذن المايك بدري. */
 class SplashActivity : Activity() {
     private var went = false
+    private var prog = 0f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -513,10 +518,42 @@ class SplashActivity : Activity() {
         hLp.topMargin = NativeStyle.dpi(this, 14f)
         col.addView(hint, hLp)
 
+        // شريط تقدم حقيقي: بيمشي على خطوات فعليه (الحساب ← بيانات المستخدم) مش على تايمر ثابت
+        val trackW = NativeStyle.dpi(this, 148f)
+        val track = FrameLayout(this)
+        track.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = 0x33FFFFFF)
+        val fillBar = View(this)
+        fillBar.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = 0xFFA78BFA.toInt())
+        track.addView(fillBar, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
+        val tLp = LinearLayout.LayoutParams(trackW, NativeStyle.dpi(this, 3f))
+        tLp.topMargin = NativeStyle.dpi(this, 16f)
+        col.addView(track, tLp)
+
         setContentView(root)
         root.alpha = 0f
         root.animate().alpha(1f).setDuration(260).start()
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ go() }, 3000)
+
+        runCatching { Store.myProfile { r -> if (r != null && Store.meName.isBlank()) Store.meName = r.username } }
+        val started = android.os.SystemClock.elapsedRealtime()
+        val ui = android.os.Handler(android.os.Looper.getMainLooper())
+        val step = object : Runnable {
+            override fun run() {
+                var p = 0.10f
+                if (Store.uid() != null) p = 0.55f
+                if (Store.uid() != null && Store.meName.isNotBlank()) p = 1f
+                if (p > prog) {
+                    prog = p
+                    fillBar.layoutParams = FrameLayout.LayoutParams(
+                        (trackW * prog).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
+                }
+                hint.text = if (prog >= 1f) "جاهز" else if (Store.uid() == null) "بنجهّز شاشتك…" else "بنجيب بياناتك…"
+                val el = android.os.SystemClock.elapsedRealtime() - started
+                // الحرس: الشبكه البطيئه ما تعلّقش المستخدم (6 ثواني بالكتير)، ومن غير حساب على طول للدخول
+                if (prog >= 1f || el > 6000L) { go(); return }
+                ui.postDelayed(this, 90L)
+            }
+        }
+        ui.postDelayed(step, 90L)
     }
 
     private fun logo(): Bitmap? = try {

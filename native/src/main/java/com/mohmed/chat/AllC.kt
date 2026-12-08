@@ -142,6 +142,11 @@ class IncomingCallActivity : Activity() {
                     .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
                     .getReference("calls").child(callId).child("state").setValue(state)
             }
+            // سطر المكالمه في الشات: مرفوضه أو فايتة — أحمر وغير مقروءه
+            when (state) {
+                "declined" -> Store.logCall(callId, "rejected", 0)
+                "missed" -> Store.logCall(callId, "missed", 0)
+            }
         }
         finish()
     }
