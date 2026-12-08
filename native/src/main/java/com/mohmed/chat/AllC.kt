@@ -117,10 +117,18 @@ class IncomingCallActivity : Activity() {
         if (finished) return
         finished = true
         timeout.removeCallbacks(timeoutRun)
+        // الرنه والاهتزاز يتقفلوا الأول، وبعدين الإشعار: من غير ما نعتمد على مسح الإشعار
+        try {
+            val v = getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+            v.cancel()
+        } catch (e: Exception) { }
         try { Ring.stop(this) } catch (e: Exception) { }
         try {
             val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-            if (callId.isNotBlank()) nm.cancel(callId.hashCode())
+            if (callId.isNotBlank()) {
+                nm.cancel(callId.hashCode())
+                nm.cancel(("ring" + callId).hashCode())
+            }
         } catch (e: Exception) { }
         if (state == "accepted") {
             startActivity(Intent(this, CallActivity::class.java).apply {
