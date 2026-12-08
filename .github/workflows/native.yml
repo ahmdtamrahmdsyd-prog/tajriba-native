@@ -25,17 +25,19 @@ jobs:
       - name: Sources
         run: |
           set -e
+          S=app/src/main/java/com/mohmed/chat
           D=native/src/main/java/com/mohmed/chat/nativeui
           mkdir -p "$D" native/src/main/res/font native/src/main/res/drawable native/src/main/res/values
-          cp app/src/main/java/com/mohmed/chat/Store.kt native/src/main/java/com/mohmed/chat/Store.kt
-          cp 6-NativeStyle.kt "$D/NativeStyle.kt"
-          cp 7-ChatListScreen.kt "$D/ChatListScreen.kt"
-          cp 8-LoginScreen.kt "$D/LoginScreen.kt"
-          cp 9-ChatScreen.kt "$D/ChatScreen.kt"
-          cp 10-ProfileScreen.kt "$D/ProfileScreen.kt"
-          cp 11-ThemeScreen.kt "$D/ThemeScreen.kt"
-          cp 12-StoriesViewer.kt "$D/StoriesViewer.kt"
-          cp 13-StoryViewerV2.kt "$D/StoryViewerV2.kt"
+          cp $S/Store.kt native/src/main/java/com/mohmed/chat/Store.kt
+          cp $S/nativeui/6-NativeStyle.kt "$D/NativeStyle.kt"
+          cp $S/nativeui/7-ChatListScreen.kt "$D/ChatListScreen.kt"
+          cp $S/nativeui/8-LoginScreen.kt "$D/LoginScreen.kt"
+          cp $S/nativeui/9-ChatScreen.kt "$D/ChatScreen.kt"
+          cp $S/nativeui/10-ProfileScreen.kt "$D/ProfileScreen.kt"
+          cp $S/nativeui/11-ThemeScreen.kt "$D/ThemeScreen.kt"
+          cp $S/nativeui/12-StoriesViewer.kt "$D/StoriesViewer.kt"
+          cp $S/nativeui/13-StoryViewerV2.kt "$D/StoryViewerV2.kt"
+          cp $S/nativeui/CallsScreen.kt $S/nativeui/NewChatScreen.kt $S/nativeui/MediaConfirmScreen.kt "$D/"
           cp app/src/main/res/drawable/pat_*.xml native/src/main/res/drawable/
           cat > native/src/main/res/values/styles.xml <<'XML'
           <resources>
