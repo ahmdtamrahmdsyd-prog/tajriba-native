@@ -58,6 +58,35 @@ jobs:
             <path android:fillColor="#FFFFFF" android:pathData="M30,34h48a6,6 0 0 1 6,6v24a6,6 0 0 1 -6,6h-24l-12,10v-10h-12a6,6 0 0 1 -6,-6v-24a6,6 0 0 1 6,-6z" />
           </vector>
           XML
+          mkdir -p native/src/main/res/mipmap native/src/main/res/mipmap-anydpi-v26
+          cat > native/src/main/res/drawable/ic_bubble.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#FFFFFF" android:pathData="M34,34h40a10,10 0 0 1 10,10v22a10,10 0 0 1 -10,10h-18l-12,10v-10h-10a10,10 0 0 1 -10,-10v-22a10,10 0 0 1 10,-10z" />
+            <path android:fillColor="#2563EB" android:pathData="M46,51m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
+            <path android:fillColor="#2563EB" android:pathData="M58,51m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
+            <path android:fillColor="#2563EB" android:pathData="M70,51m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
+          </vector>
+          XML
+          cat > native/src/main/res/mipmap/ic_launcher.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#2563EB" android:pathData="M22,0h64a22,22 0 0 1 22,22v64a22,22 0 0 1 -22,22h-64a22,22 0 0 1 -22,-22v-64a22,22 0 0 1 22,-22z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M34,32h40a10,10 0 0 1 10,10v22a10,10 0 0 1 -10,10h-18l-12,10v-10h-10a10,10 0 0 1 -10,-10v-22a10,10 0 0 1 10,-10z" />
+            <path android:fillColor="#2563EB" android:pathData="M46,49m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
+            <path android:fillColor="#2563EB" android:pathData="M58,49m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
+            <path android:fillColor="#2563EB" android:pathData="M70,49m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
+          </vector>
+          XML
+          cat > native/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_bubble" />
+          </adaptive-icon>
+          XML
+          cat > native/src/main/res/values/colors.xml <<'XML'
+          <resources>
+            <color name="ic_launcher_background">#2563EB</color>
+          </resources>
+          XML
           python3 - <<'PY'
           import json
           d=json.load(open('google-services.json'))
