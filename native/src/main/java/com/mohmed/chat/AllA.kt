@@ -340,8 +340,8 @@ class ChatListActivity : Activity() {
                 return@resolveUsername
             }
             Store.presence(uname, true)
-            loadMeAvatar(uname)
             CallRing.attach(this, uname)
+            loadMeAvatar(uname)
             Store.listenChats(uname,
                 { list -> chats = list; if (alive) render() },
                 { err -> listError = err; if (alive) render() })
