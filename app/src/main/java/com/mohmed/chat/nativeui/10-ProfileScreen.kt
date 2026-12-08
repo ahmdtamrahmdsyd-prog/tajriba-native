@@ -24,16 +24,16 @@ object ProfileScreen {
     const val CARD_SHADOW = 0xCC000000.toInt()  // shadow 0 20px 50px -10px rgba(0,0,0,.8)
     const val TITLE_LINE = 0xCC1E293B.toInt()   // slate-800/80
     const val WHITE = 0xFFFFFFFF.toInt()
-    const val AV_BG = 0xFF7C3AED.toInt()        // bg-blue-600 → brand #7c3aed
-    const val AV_LINE = 0x808B5CF6.toInt()      // border-blue-400/50 → #8b5cf6
-    const val CAM_TOP = 0xFF8B5CF6.toInt()      // neon-btn 135deg
-    const val CAM_BOT = 0xFF7C3AED.toInt()
+    const val AV_BG = 0xFF8B5CF6.toInt()        // bg-blue-600 → brand #7c3aed
+    const val AV_LINE = 0x80A78BFA.toInt()      // border-blue-400/50 → #8b5cf6
+    const val CAM_TOP = 0xFFA78BFA.toInt()      // neon-btn 135deg
+    const val CAM_BOT = 0xFF8B5CF6.toInt()
     const val CAM_GLOW = 0x1A3B82F6.toInt()     // shadow rgba(59,130,246,.35)
     const val FIELD_BG = 0xFF0F172A.toInt()     // bg-slate-900
     const val FIELD_LINE = 0xFF1E293B.toInt()   // border-slate-800
     const val HINT = 0xFF64748B.toInt()         // placeholder
-    const val SAVE_TOP = 0xFF8B5CF6.toInt()
-    const val SAVE_BOT = 0xFF7C3AED.toInt()
+    const val SAVE_TOP = 0xFFA78BFA.toInt()
+    const val SAVE_BOT = 0xFF8B5CF6.toInt()
     const val LOGOUT_BG = 0x664C0519.toInt()    // bg-rose-950/40
     const val LOGOUT_LINE = 0x80881337.toInt()  // border-rose-900/50
     const val LOGOUT_TXT = 0xFFFB7185.toInt()   // text-rose-400
@@ -41,7 +41,7 @@ object ProfileScreen {
     const val LOCK_BG = 0xFF1E293B.toInt()      // #1e293b (مقفول)
     const val LOCK_LINE = 0xFF334155.toInt()    // #334155
     const val LOCK_ON_BG = 0xFF3B0764.toInt()   // #3b0764 (مفعّل)
-    const val LOCK_ON_LINE = 0xFF7C3AED.toInt()
+    const val LOCK_ON_LINE = 0xFF8B5CF6.toInt()
     const val LOCK_ON_TXT = 0xFFE9D5FF.toInt()
 
     const val ICON_XMARK = "\uF00D"
