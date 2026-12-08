@@ -50,21 +50,26 @@ object CallScreenUi {
     /** الصوره المدوره: صوره الحساب الحقيقيه، ولو مفيش صوره دايره غامقه بحرف زي قايمة المحادثات. */
     private fun avatarView(ctx: Activity, name: String, sizeDp: Float): FrameLayout {
         val f = FrameLayout(ctx)
-        f.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, sizeDp / 2f), fillSolid = 0xFF1F2C34.toInt())
+        // دايره بنفسجيه كبيره والصوره جواها، ولو مفيش صوره الحرف على نفس الدايره
+        f.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, sizeDp / 2f), fillSolid = 0xFF8B5CF6.toInt())
+        val inner = FrameLayout(ctx)
+        inner.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, (sizeDp - 10f) / 2f), fillSolid = 0xFF2A1650.toInt())
+        val ringPx = NativeStyle.dpi(ctx, 5f)
+        f.addView(inner, FrameLayout.LayoutParams(-1, -1).apply { setMargins(ringPx, ringPx, ringPx, ringPx) })
         val init = TextView(ctx)
         init.text = name.removePrefix("@").take(1).uppercase()
         init.typeface = NativeStyle.cairo(ctx, 800)
         init.setTextSize(TypedValue.COMPLEX_UNIT_DIP, sizeDp * 0.34f)
         init.setTextColor(Color.WHITE)
         init.gravity = Gravity.CENTER
-        f.addView(init, FrameLayout.LayoutParams(-1, -1))
+        inner.addView(init, FrameLayout.LayoutParams(-1, -1))
         try {
             Store.readChatUser(Store.canon(name)) { raw, _ ->
                 val bmp = decode(raw)
                 if (bmp != null) ctx.runOnUiThread {
                     val rd = androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(ctx.resources, bmp)
                     rd.isCircular = true
-                    f.background = rd
+                    inner.background = rd
                     init.visibility = View.GONE
                 }
             }
@@ -124,7 +129,7 @@ object CallScreenUi {
         onEnd: () -> Unit = {}
     ): TextView {
         val root = FrameLayout(ctx)
-        root.background = NativeStyle.Box(ctx, 0f, fillTop = 0xFF101A21.toInt(), fillBottom = 0xFF050A0D.toInt())
+        root.background = NativeStyle.Box(ctx, 0f, fillTop = 0xFF4C1D95.toInt(), fillBottom = 0xFF0B0614.toInt())
         ctx.setContentView(root)
 
         val col = LinearLayout(ctx)
@@ -146,7 +151,7 @@ object CallScreenUi {
         nLp.topMargin = NativeStyle.dpi(ctx, 20f)
         col.addView(name, nLp)
 
-        val st = NativeStyle.text(ctx, state, 14f, 0xFF94A3B8.toInt(), 600)
+        val st = NativeStyle.text(ctx, state, 14f, 0xFFD8CCFF.toInt(), 600)
         st.gravity = Gravity.CENTER
         val sLp = LinearLayout.LayoutParams(-1, -2)
         sLp.topMargin = NativeStyle.dpi(ctx, 8f)
