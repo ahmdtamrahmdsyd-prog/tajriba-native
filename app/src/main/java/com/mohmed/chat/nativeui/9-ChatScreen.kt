@@ -22,7 +22,7 @@ object ChatScreen {
     const val HDR_LINE = 0xCC1E293B.toInt()        // slate-800/80
     const val BACK_BG = 0xCC0F172A.toInt()         // slate-900/80
     const val AV_LINE = 0x4D60A5FA.toInt()         // rgba(96,165,250,.3)
-    const val AV_BG = 0xFF7C3AED.toInt()           // bg-blue-600 fallback
+    const val AV_BG = 0xFF8B5CF6.toInt()           // bg-blue-600 fallback
     const val STATUS = 0xFFCBD5E1.toInt()          // slate-300
     const val ONLINE = 0xFF34D399.toInt()
     const val OFFLINE = 0xFFEF4444.toInt()
@@ -304,7 +304,7 @@ object ChatScreen {
         // المايك (شمال خالص)
         val mic = NativeStyle.iconView(ctx, ICON_MIC, 14f, 0xFFFFFFFF.toInt())
         mic.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(ctx, 16f),
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 16f),
             glowColor = 0xF22563EB.toInt(), glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
         )
         comp.addView(mic, LinearLayout.LayoutParams(dp(ctx, 46f), dp(ctx, 46f)))
@@ -312,7 +312,7 @@ object ChatScreen {
         val smile = NativeStyle.iconView(ctx, ICON_SMILE, 14f, 0xFFFFFFFF.toInt())
         smile.typeface = NativeStyle.faRegular(ctx)
         smile.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(ctx, 16f),
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 16f),
             glowColor = 0xF22563EB.toInt(), glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
         )
         val smLp = LinearLayout.LayoutParams(dp(ctx, 46f), dp(ctx, 46f))
@@ -358,7 +358,7 @@ object ChatScreen {
         val rBR = if (m.me) 6f else 20f
         val rBL = if (m.me) 20f else 6f
         bub.background = BubbleBg(
-            colors = if (m.me) intArrayOf(0xFF9B6BFB.toInt(), 0xFF7C3AED.toInt(), 0xFF5B21B6.toInt())
+            colors = if (m.me) intArrayOf(0xFF9B6BFB.toInt(), 0xFF8B5CF6.toInt(), 0xFF5B21B6.toInt())
                      else intArrayOf(0xFF1B1E24.toInt(), 0xFF14171B.toInt()),
             positions = if (m.me) floatArrayOf(0f, 0.48f, 1f) else null,
             rTL = NativeStyle.dp(ctx, rTL), rTR = NativeStyle.dp(ctx, rTR),
@@ -366,7 +366,7 @@ object ChatScreen {
             strokeColor = if (m.me) ME_LINE else PEER_LINE,
             strokeWidth = NativeStyle.dp(ctx, 1f),
             diag = m.me,
-            shadowColor = if (m.me) 0xF27C3AED.toInt() else 0xF2000000.toInt(),
+            shadowColor = if (m.me) 0xF28B5CF6.toInt() else 0xF2000000.toInt(),
             shadowDy = NativeStyle.dp(ctx, 10f),
             shadowBlur = NativeStyle.dp(ctx, 24f),
             shadowSpread = -NativeStyle.dp(ctx, if (m.me) 12f else 14f),
