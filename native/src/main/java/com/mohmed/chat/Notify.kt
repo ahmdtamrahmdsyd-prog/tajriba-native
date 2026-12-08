@@ -110,9 +110,21 @@ class MsgService : FirebaseMessagingService() {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pi)
         if (type == "call") {
+            // المكالمه لازم تفتح شاشة الرنين (بزرار رد ورفض) مش المحادثه
+            val ring = Intent(this, IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("call_id", callId)
+                putExtra("caller_name", fromName)
+                putExtra("from", peerUid)
+            }
+            val ringPi = PendingIntent.getActivity(
+                this, ("ring" + callId).hashCode(), ring,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             b.setCategory(NotificationCompat.CATEGORY_CALL)
             b.setOngoing(true)
-            b.setFullScreenIntent(pi, true)
+            b.setContentIntent(ringPi)
+            b.setFullScreenIntent(ringPi, true)
         }
         val id = if (callId.isNotBlank()) callId.hashCode() else chatId.hashCode()
         try {
