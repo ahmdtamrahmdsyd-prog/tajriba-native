@@ -170,11 +170,34 @@ class ProfileActivity : Activity() {
             content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             val isAdmin = Store.uid() == Auth.ADMIN_UID
             val save = root.findText(m.saveLabel)
+            // الحفظ بيعمل زي الويب: كلمه مرور جديده + تغيير اسم المستخدم
+            save?.setOnClickListener {
+                val fields = allViews(root).filterIsInstance<EditText>()
+                val newUser = fields.getOrNull(0)?.text?.toString().orEmpty().trim().removePrefix("@")
+                val newPass = fields.getOrNull(1)?.text?.toString().orEmpty()
+                save.isEnabled = false
+                Store.saveProfile(me?.username ?: "", newUser, newPass, { err ->
+                    save.isEnabled = true
+                    if (err == null) {
+                        android.widget.Toast.makeText(this, "تم حفظ التغييرات", android.widget.Toast.LENGTH_SHORT).show()
+                        Store.myProfile { r2 -> me = r2 }
+                    } else {
+                        android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                })
+            }
             if (isAdmin) {
-                save?.text = "لوحة الأدمن"
-                save?.setOnClickListener { startActivity(Intent(this, AdminActivity::class.java)) }
-            } else {
-                save?.visibility = View.GONE
+                // لوحة الأدمن زر مستقل فوق الكارت، والحفظ بيفضل حفظ
+                val adminBtn = NativeStyle.text(this, "لوحة الأدمن", 11f, 0xFFFFFFFF.toInt(), 900)
+                adminBtn.gravity = android.view.Gravity.CENTER
+                adminBtn.setPadding(NativeStyle.dpi(this, 18f), NativeStyle.dpi(this, 10f), NativeStyle.dpi(this, 18f), NativeStyle.dpi(this, 10f))
+                adminBtn.background = NativeStyle.DiagGradient(
+                    intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(this, 14f))
+                val alp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                alp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+                alp.topMargin = NativeStyle.dpi(this, 18f)
+                adminBtn.setOnClickListener { startActivity(Intent(this, AdminActivity::class.java)) }
+                root.addView(adminBtn, alp)
             }
             root.findText(m.logoutLabel)?.setOnClickListener {
                 Store.signOut()
