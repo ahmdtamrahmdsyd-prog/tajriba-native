@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.mohmed.chat.R
+import com.mohmed.chat.Layout
 import com.mohmed.chat.Theme
 
 /**
@@ -104,7 +105,7 @@ object ChatListScreen {
         val hdr = LinearLayout(ctx)
         hdr.orientation = LinearLayout.HORIZONTAL
         hdr.gravity = Gravity.CENTER_VERTICAL
-        hdr.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 9f), s.dpi(ctx, 16f), s.dpi(ctx, 9f))
+        hdr.setPadding(s.dpi(ctx, Layout.num("chat_list.header.pad_x_dp", 16f)), s.dpi(ctx, Layout.num("chat_list.header.pad_y_dp", 9f)), s.dpi(ctx, Layout.num("chat_list.header.pad_x_dp", 16f)), s.dpi(ctx, Layout.num("chat_list.header.pad_y_dp", 9f)))
         hdr.background = NativeStyle.Box(
             ctx, 0f, fillSolid = HDR_BG, strokeColor = HDR_LINE, strokeWidthPx = s.dp(ctx, 1f)
         )
@@ -122,7 +123,7 @@ object ChatListScreen {
             @Deprecated("Deprecated in Java")
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 64f)))
+        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, Layout.num("chat_list.header.height_dp", 64f))))
 
         // أفاتار حسابي 46×46 — box-shadow:0 8px 20px rgba(37,99,235,.35) + border:1px rgba(147,197,253,.35)
         val avFrame = FrameLayout(ctx)
@@ -145,7 +146,8 @@ object ChatListScreen {
         avFrame.background = NativeStyle.Box(
             ctx, s.dp(ctx, 16f), strokeColor = 0x59C4B5FD, strokeWidthPx = s.dp(ctx, 1f)
         )
-        val avLp = LinearLayout.LayoutParams(s.dpi(ctx, 46f), s.dpi(ctx, 46f))
+        val avSize = Layout.num("chat_list.header.avatar_dp", 46f)
+        val avLp = LinearLayout.LayoutParams(s.dpi(ctx, avSize), s.dpi(ctx, avSize))
 
         val mid = LinearLayout(ctx)
         mid.orientation = LinearLayout.VERTICAL
@@ -159,7 +161,7 @@ object ChatListScreen {
         nameRow.orientation = LinearLayout.HORIZONTAL
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         nameRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
-        if (m.meVerified) {
+        if (m.meVerified && Layout.flag("chat_list.header.show_badge", true)) {
             val badgeBox = FrameLayout(ctx)
             val award = s.iconView(ctx, ChatScreen.ICON_AWARD, 14f, ChatScreen.BADGE)
             badgeBox.addView(award, FrameLayout.LayoutParams(s.dpi(ctx, 16f), s.dpi(ctx, 16f), Gravity.CENTER))
@@ -169,11 +171,11 @@ object ChatListScreen {
             bLp.marginStart = s.dpi(ctx, 5f)
             nameRow.addView(badgeBox, bLp)
         }
-        val name = s.text(ctx, m.meName, 18f, 0xFFFFFFFF.toInt(), 900)
+        val name = s.text(ctx, m.meName, Layout.num("chat_list.header.name_sp", 18f), 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
         name.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         name.includeFontPadding = false
-        nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f)))
+        if (Layout.flag("chat_list.header.show_name", true)) nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f)))
         mid.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 26f)))
 
         val subRow = LinearLayout(ctx)
@@ -182,7 +184,7 @@ object ChatListScreen {
         val subLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 16f))
         subLp.topMargin = s.dpi(ctx, 3f)
         subLp.gravity = Gravity.RIGHT
-        mid.addView(subRow, subLp)
+        if (Layout.flag("chat_list.header.show_status", true)) mid.addView(subRow, subLp)
 
         // .hdr-dot: 7×7 + box-shadow:0 0 0 3px rgba(16,185,129,.15)
         val dotRing = FrameLayout(ctx)
@@ -192,7 +194,7 @@ object ChatListScreen {
         val dotInner = FrameLayout.LayoutParams(s.dpi(ctx, 7f), s.dpi(ctx, 7f))
         dotInner.gravity = Gravity.CENTER
         dotRing.addView(dot, dotInner)
-        val status = s.text(ctx, m.status, 12f, GREEN, 700)
+        val status = s.text(ctx, m.status, Layout.num("chat_list.header.status_sp", 12f), GREEN, 700)
         val stLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         stLp.marginEnd = s.dpi(ctx, 6f)
         subRow.addView(status, stLp)
@@ -201,12 +203,21 @@ object ChatListScreen {
         val newBtn = s.iconView(ctx, "\uF044", 14f, HEAD_BTN_ICON)
         newBtn.background = NativeStyle.Box(ctx, s.dp(ctx, 14f), fillSolid = HEAD_BTN_BG, strokeColor = HEAD_BTN_LINE)
         newBtn.setOnClickListener { h.onNewChat() }
-        // ترتيب RTL: الأفاتار على اليمين، الاسم جنبه، وزرار محادثة جديدة على الشمال
+        // الترتيب والجهات من مستند الشكل، والافتراضي زي الحالي بالحرف
         hdr.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         avFrame.setOnClickListener { h.onProfile() }
-        hdr.addView(avFrame, avLp)
-        hdr.addView(mid, midLp)
-        hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
+        val avatarSide = Layout.text("chat_list.header.avatar_side", "right")
+        val order = if (avatarSide == "left")
+            Layout.list("chat_list.header.order_left", listOf("new_button", "middle", "avatar"))
+        else Layout.list("chat_list.header.order", listOf("avatar", "middle", "new_button"))
+        for (part in order) {
+            when (part) {
+                "avatar" -> if (Layout.flag("chat_list.header.show_avatar", true)) hdr.addView(avFrame, avLp)
+                "middle" -> hdr.addView(mid, midLp)
+                "new_button" -> if (Layout.flag("chat_list.header.show_new_button", true))
+                    hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
+            }
+        }
         // ترتيب بصري: الاسم في النص، الزرار شمال، الأفاتار يمين (زي الصفحه RTL)
 
         // ===== شريط الحالات =====
