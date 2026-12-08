@@ -193,7 +193,30 @@ class ChatListActivity : Activity() {
     private var alive = true
     private var me: UserRow? = null
     private var chats: List<ChatRow> = emptyList()
+    private var callsReg: com.google.firebase.firestore.ListenerRegistration? = null
+    private var shownCallId: String? = null
     private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
+
+    /** مكالمة واردة: بنسمع مستندات calls اللي callee بتاعي وحالتها ringing. */
+    private fun listenIncomingCalls(uname: String) {
+        if (callsReg != null) return
+        callsReg = Store.db.collection("calls")
+            .whereEqualTo("callee", uname)
+            .whereEqualTo("state", "ringing")
+            .addSnapshotListener { snap, _ ->
+                val doc = snap?.documents?.lastOrNull() ?: return@addSnapshotListener
+                if (doc.id == shownCallId) return@addSnapshotListener
+                shownCallId = doc.id
+                val caller = doc.getString("callerName") ?: doc.getString("caller") ?: "مستخدم"
+                try {
+                    startActivity(Intent(this, IncomingCallActivity::class.java).apply {
+                        putExtra("call_id", doc.id)
+                        putExtra("caller_name", caller)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                } catch (e: Exception) { }
+            }
+    }
     private val peerTried = HashSet<String>()
 
     /** الصورة والتوثيق من نفس المكان اللي الويب بيقرأ منه: chat_users/<username> */
@@ -240,7 +263,10 @@ class ChatListActivity : Activity() {
         Auth.watch()
         Notify.register(this)
         Flags.load(this) { if (alive) render() }
-        Store.myProfile { row -> if (alive) { me = row; render() } }
+        Store.myProfile { row ->
+            if (alive) { me = row; render() }
+            if (row != null && row.username.isNotBlank()) listenIncomingCalls(row.username)
+        }
         Store.listenChats(Store.uid() ?: "") { list -> if (alive) { chats = list; render() } }
     }
 
@@ -656,4 +682,113 @@ class ChatPatternBg : android.graphics.drawable.Drawable() {
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
+}
+
+/** شاشة المكالمة الواردة: بترن وبتعرض المتصل، والرد/الرفض بيتكتبوا في مستند المكالمة. */
+class IncomingCallActivity : Activity() {
+
+    private var ringtone: android.media.Ringtone? = null
+    private var callId: String = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        callId = intent.getStringExtra("call_id").orEmpty()
+        val caller = intent.getStringExtra("caller_name").orEmpty().ifBlank { "مستخدم" }
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.gravity = Gravity.CENTER_HORIZONTAL
+        root.setBackgroundColor(0xFF07060F.toInt())
+        root.setPadding(56, 160, 56, 96)
+        setContentView(root)
+
+        val av = TextView(this)
+        av.text = caller.removePrefix("@").take(1).uppercase()
+        av.typeface = NativeStyle.cairo(this, 900)
+        av.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 40f)
+        av.setTextColor(Color.WHITE)
+        av.gravity = Gravity.CENTER
+        av.background = NativeStyle.DiagGradient(
+            intArrayOf(0xFF8B5CF6.toInt(), 0xFF6D28D9.toInt()), NativeStyle.dp(this, 32f)
+        )
+        root.addView(av, LinearLayout.LayoutParams(NativeStyle.dpi(this, 112f), NativeStyle.dpi(this, 112f)))
+
+        val name = TextView(this)
+        name.text = caller
+        name.typeface = NativeStyle.cairo(this, 900)
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22f)
+        name.setTextColor(Color.WHITE)
+        name.gravity = Gravity.CENTER
+        val nLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        nLp.topMargin = NativeStyle.dpi(this, 26f)
+        root.addView(name, nLp)
+
+        val sub = TextView(this)
+        sub.text = "مكالمة صوتية واردة..."
+        sub.typeface = NativeStyle.cairo(this, 600)
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+        sub.setTextColor(0xFF94A3B8.toInt())
+        sub.gravity = Gravity.CENTER
+        val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        sLp.topMargin = NativeStyle.dpi(this, 8f)
+        root.addView(sub, sLp)
+
+        val spacer = View(this)
+        root.addView(spacer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER
+
+        val decline = TextView(this)
+        decline.text = "رفض"
+        decline.typeface = NativeStyle.cairo(this, 900)
+        decline.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+        decline.setTextColor(Color.WHITE)
+        decline.gravity = Gravity.CENTER
+        decline.background = NativeStyle.Box(this, NativeStyle.dp(this, 20f), fillSolid = 0xFFBE123C.toInt())
+        decline.setOnClickListener { finishCall("declined") }
+
+        val accept = TextView(this)
+        accept.text = "رد"
+        accept.typeface = NativeStyle.cairo(this, 900)
+        accept.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+        accept.setTextColor(Color.WHITE)
+        accept.gravity = Gravity.CENTER
+        accept.background = NativeStyle.Box(this, NativeStyle.dp(this, 20f), fillSolid = 0xFF059669.toInt())
+        accept.setOnClickListener { finishCall("accepted") }
+
+        val dLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 120f), NativeStyle.dpi(this, 54f))
+        val aLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 120f), NativeStyle.dpi(this, 54f))
+        aLp.marginStart = NativeStyle.dpi(this, 16f)
+        row.addView(decline, dLp)
+        row.addView(accept, aLp)
+        root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        try {
+            ringtone = android.media.RingtoneManager.getRingtone(
+                this, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+            )
+            ringtone?.play()
+        } catch (e: Exception) { }
+    }
+
+    private fun finishCall(state: String) {
+        try { ringtone?.stop() } catch (e: Exception) { }
+        if (callId.isNotBlank()) {
+            Store.db.collection("calls").document(callId).update("state", state)
+        }
+        if (state == "accepted") {
+            Toast.makeText(this, "الصوت في المكالمة لسه مش متاح في النسخة دي", Toast.LENGTH_LONG).show()
+        }
+        finish()
+    }
+
+    override fun onDestroy() {
+        try { ringtone?.stop() } catch (e: Exception) { }
+        super.onDestroy()
+    }
 }
