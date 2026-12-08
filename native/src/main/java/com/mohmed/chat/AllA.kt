@@ -290,6 +290,41 @@ class ChatListActivity : Activity() {
 
     override fun onResume() { super.onResume(); render() }
 
+    private val REQ_STORY = 771
+
+    /** حالتك: لو مفيش حاله نفتح الكومبوزر، ولو فيه نعرضها. نفس سلوك الويب. */
+    private fun openStory() {
+        StoryStore.ref(Store.meName).addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
+                val url = snap.child("mediaUrl").getValue(String::class.java)
+                if (url.isNullOrBlank()) {
+                    runCatching {
+                        startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_STORY)
+                    }
+                } else {
+                    startActivity(Intent(this@ChatListActivity, StoryViewerActivity::class.java).putExtra("data_url", url))
+                }
+            }
+            override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+        })
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_STORY || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val mime = contentResolver.getType(uri) ?: "image/jpeg"
+        val bytes = runCatching {
+            val ins = contentResolver.openInputStream(uri)
+            val b = ins?.readBytes()
+            ins?.close()
+            b
+        }.getOrNull()
+        if (bytes == null || bytes.isEmpty()) return
+        val url = "data:" + mime + ";base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        startActivity(Intent(this, StoryComposerActivity::class.java).putExtra("data_url", url))
+    }
+
     private fun render() {
         if (!alive) return
         content.removeAllViews()
@@ -336,7 +371,8 @@ class ChatListActivity : Activity() {
             },
             onNewChat = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
             onSearch = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
-            onProfile = { if (Flags.on("profile")) startActivity(Intent(this, ProfileActivity::class.java)) }
+            onProfile = { if (Flags.on("profile")) startActivity(Intent(this, ProfileActivity::class.java)) },
+            onMyStory = { openStory() }
         )))
     }
 }
