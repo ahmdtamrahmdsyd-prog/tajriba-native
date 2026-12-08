@@ -513,65 +513,11 @@ class SplashActivity : Activity() {
         runCatching { Auth.watch() }
         // فحص التحديث بقى شاشه إجباريه في قائمة المحادثات، مش هنا
 
-        val root = FrameLayout(this)
-        root.background = NativeStyle.DiagGradient(
-            intArrayOf(Theme.color("splash_top", 0xFF160D31.toInt()), Theme.color("splash_mid", 0xFF0A0620.toInt()), Theme.color("bg", 0xFF030712.toInt())),
-            NativeStyle.dp(this, 0f)
-        )
-        val col = LinearLayout(this)
-        col.orientation = LinearLayout.VERTICAL
-        col.gravity = Gravity.CENTER
-        root.addView(col, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        val icon = android.widget.ImageView(this)
-        val bmp = logo()
-        if (bmp != null) {
-            val rd = androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, bmp)
-            rd.cornerRadius = NativeStyle.dp(this, 26f)
-            icon.setImageDrawable(rd)
-        } else {
-            runCatching { icon.setImageDrawable(applicationInfo.loadIcon(packageManager)) }
-        }
-        // هاله بنفسجيه ورا الأيقونه
-        val iconWrap = FrameLayout(this)
-        val glow = View(this)
-        val gd = android.graphics.drawable.GradientDrawable()
-        gd.shape = android.graphics.drawable.GradientDrawable.OVAL
-        gd.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT)
-        gd.gradientRadius = NativeStyle.dp(this, 100f)
-        gd.colors = intArrayOf(Theme.color("splash_glow", 0x5C8B5CF6), Theme.color("splash_glow_end", 0x008B5CF6))
-        glow.background = gd
-        iconWrap.addView(glow, FrameLayout.LayoutParams(NativeStyle.dpi(this, 210f), NativeStyle.dpi(this, 210f), Gravity.CENTER))
-        iconWrap.addView(icon, FrameLayout.LayoutParams(NativeStyle.dpi(this, 96f), NativeStyle.dpi(this, 96f), Gravity.CENTER))
-        col.addView(iconWrap, LinearLayout.LayoutParams(NativeStyle.dpi(this, 210f), NativeStyle.dpi(this, 210f)))
-
-        val name = NativeStyle.text(this, Layout.text("splash.name", "دردشة"), 24f, 0xFFFFFFFF.toInt(), 900)
-        name.gravity = Gravity.CENTER
-        val nLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        nLp.topMargin = NativeStyle.dpi(this, 16f)
-        col.addView(name, nLp)
-
-        val hint = NativeStyle.text(this, Layout.text("splash.line", "بنجهّز شاشتك…"), 11.5f, 0xFF8B93A7.toInt(), 600)
-        hint.gravity = Gravity.CENTER
-        val hLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        hLp.topMargin = NativeStyle.dpi(this, 14f)
-        col.addView(hint, hLp)
-
-        // شريط تقدم حقيقي: بيمشي على خطوات فعليه (الحساب ← بيانات المستخدم) مش على تايمر ثابت
-        val trackW = NativeStyle.dpi(this, 148f)
-        val track = FrameLayout(this)
-        track.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = 0x33FFFFFF)
-        val fillBar = View(this)
-        fillBar.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = Theme.color("accent", 0xFFA78BFA.toInt()))
-        track.addView(fillBar, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
-        val tLp = LinearLayout.LayoutParams(trackW, NativeStyle.dpi(this, 3f))
-        tLp.topMargin = NativeStyle.dpi(this, 16f)
-        col.addView(track, tLp)
-
-        setContentView(root)
-        root.alpha = 0f
-        root.animate().alpha(1f).setDuration(260).start()
+        // شاشة البداية الجديده: خلفيه بتتحرك، ظهور العلامه والاسم، وشريط تقدم حقيقي
+        val splashView = SplashView(this, logo())
+        setContentView(splashView)
+        splashView.alpha = 0f
+        splashView.animate().alpha(1f).setDuration(220).start()
 
         runCatching { Store.myProfile { r -> if (r != null && Store.meName.isBlank()) Store.meName = r.username } }
         // التحميل المسبق: القايمه والصور ومستندات الشكل بتتجهز والسبلا ش ظاهر.
@@ -605,12 +551,13 @@ class SplashActivity : Activity() {
                 if (warmDone) p = 1f
                 if (p > prog) {
                     prog = p
-                    fillBar.layoutParams = FrameLayout.LayoutParams(
-                        (trackW * prog).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
+                    splashView.setProgress(prog)
                 }
-                hint.text = if (prog >= 1f) Layout.text("splash.ready", "جاهز")
-                else if (Store.uid() == null) Layout.text("splash.line", "بنجهّز شاشتك…")
-                else Layout.text("splash.loading", "بنجيب بياناتك…")
+                splashView.setHint(
+                    if (prog >= 1f) Layout.text("splash.ready", "جاهز")
+                    else if (Store.uid() == null) Layout.text("splash.line", "بنجهّز شاشتك…")
+                    else Layout.text("splash.loading", "بنجيب بياناتك…")
+                )
                 val el = android.os.SystemClock.elapsedRealtime() - started
                 // الحرس: الشبكه البطيئه ما تعلّقش المستخدم (6 ثواني بالكتير)، ومن غير حساب على طول للدخول
                 // بنطلع لما كل حاجه تبقى جاهزه، وبعد أقل مده معقوله، وحرس للشبكه البطيئه
