@@ -170,9 +170,16 @@ class NativeLoginActivity : Activity() {
         }
         val done: (String?) -> Unit = { err ->
             if (err == null) {
-                Notify.register(this)
-                startActivity(Intent(this, ChatListActivity::class.java))
-                finish()
+                Auth.checkEnabled { on ->
+                    if (!on) {
+                        Auth.signOut()
+                        Toast.makeText(this, "التسجيل مقفول دلوقتي، جرّب بعد شوية", Toast.LENGTH_LONG).show()
+                    } else {
+                        Notify.register(this)
+                        startActivity(Intent(this, ChatListActivity::class.java))
+                        finish()
+                    }
+                }
             } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
         }
         if (registerMode) Auth.register(u, p, done) else Auth.login(u, p, done)
@@ -509,15 +516,15 @@ class AdminActivity : Activity() {
         card.addView(sw, sLp)
 
         val db = FirebaseFirestore.getInstance()
-        val ref = db.collection("app_config").document("accounts")
+        val ref = db.collection("users").document(Auth.ADMIN_UID)
         listener = ref.addSnapshotListener { snap, _ ->
-            val on = snap?.getBoolean("enabled") ?: true
+            val on = snap?.getBoolean("accountsOn") ?: true
             sw.setOnCheckedChangeListener(null)
             sw.isChecked = on
             sw.text = if (on) "مفتوح" else "مقفول"
             sw.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
                 sw.text = if (checked) "مفتوح" else "مقفول"
-                ref.set(hashMapOf("enabled" to checked, "updatedAt" to System.currentTimeMillis()))
+                ref.set(hashMapOf("accountsOn" to checked), com.google.firebase.firestore.SetOptions.merge())
             }
         }
     }
