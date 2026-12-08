@@ -92,6 +92,49 @@ object ChatListScreen {
         val onNotifFix: () -> Unit = {}
     )
 
+    /** علامة التوثيق: دايره مسننه بلون الأكسنت وجواها صح أبيض — مرسومه بالكود مش من فونت. */
+    private class VerifiedBadge(ctx: Context, private val side: Int, private val tint: Int) : View(ctx) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val star = android.graphics.Path()
+        private val check = android.graphics.Path()
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            setMeasuredDimension(side, side)
+        }
+
+        override fun onDraw(c: android.graphics.Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val r = Math.min(w, h) / 2f
+            val teeth = 11
+            star.reset()
+            for (i in 0 until teeth * 2) {
+                val ang = Math.toRadians(i * 180.0 / teeth - 90.0)
+                val rr = if (i % 2 == 0) r else r * 0.82f
+                val x = cx + (Math.cos(ang) * rr).toFloat()
+                val y = cy + (Math.sin(ang) * rr).toFloat()
+                if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+            }
+            star.close()
+            p.style = android.graphics.Paint.Style.FILL
+            p.color = tint
+            c.drawPath(star, p)
+
+            check.reset()
+            check.moveTo(cx - r * 0.44f, cy + r * 0.04f)
+            check.lineTo(cx - r * 0.10f, cy + r * 0.36f)
+            check.lineTo(cx + r * 0.46f, cy - r * 0.34f)
+            p.style = android.graphics.Paint.Style.STROKE
+            p.strokeWidth = Math.max(1.6f, r * 0.26f)
+            p.strokeCap = android.graphics.Paint.Cap.ROUND
+            p.strokeJoin = android.graphics.Paint.Join.ROUND
+            p.color = 0xFFFFFFFF.toInt()
+            c.drawPath(check, p)
+        }
+    }
+
     fun build(ctx: Context, m: Model, h: Handlers = Handlers()): View {
         val s = NativeStyle
         val root = FrameLayout(ctx)
@@ -162,14 +205,12 @@ object ChatListScreen {
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         nameRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         if (m.meVerified && Layout.flag("chat_list.header.show_badge", true)) {
-            val badgeBox = FrameLayout(ctx)
-            val award = s.iconView(ctx, ChatScreen.ICON_AWARD, 14f, ChatScreen.BADGE)
-            badgeBox.addView(award, FrameLayout.LayoutParams(s.dpi(ctx, 16f), s.dpi(ctx, 16f), Gravity.CENTER))
-            val tick = s.iconView(ctx, ChatScreen.ICON_CHECK, 8f, 0xFFFFFFFF.toInt())
-            badgeBox.addView(tick, FrameLayout.LayoutParams(s.dpi(ctx, 10f), s.dpi(ctx, 10f), Gravity.CENTER))
-            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, 15f), s.dpi(ctx, 16f))
-            bLp.marginStart = s.dpi(ctx, 5f)
-            nameRow.addView(badgeBox, bLp)
+            val badgeDp = Layout.num("chat_list.header.badge_dp", 15f)
+            val badge = VerifiedBadge(ctx, s.dpi(ctx, badgeDp), ChatScreen.BADGE)
+            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, badgeDp), s.dpi(ctx, badgeDp))
+            bLp.marginStart = s.dpi(ctx, Layout.num("chat_list.header.badge_gap_dp", 6f))
+            bLp.gravity = Gravity.CENTER_VERTICAL
+            nameRow.addView(badge, bLp)
         }
         val name = s.text(ctx, m.meName, Layout.num("chat_list.header.name_sp", 18f), 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
