@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.mohmed.chat.ChatMedia
 
 /**
  * شاشة المحادثة native — منقوله من الصفحه القديمه (#chat-room-screen).
@@ -69,7 +70,9 @@ object ChatScreen {
         val time: String,
         val me: Boolean,
         val groupStart: Boolean = true,
-        val seen: Boolean = false
+        val seen: Boolean = false,
+        val mediaType: String? = null,
+        val media: String? = null
     )
 
     data class Model(
@@ -374,10 +377,44 @@ object ChatScreen {
         )
         row.addView(bub, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        val txt = line(ctx, m.text, 13.5f, if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT, 500, 21.94f, nudge = -1.5f)
-        txt.maxWidth = dp(ctx, 262f)
-        txt.gravity = Gravity.RIGHT
-        bub.addView(txt, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // صوره أو فيديو: الويب بيعرض الصوره جوّه الفقاعه (img داخل .bub) مش كمستند.
+        val media = m.media.orEmpty()
+        val isImg = media.isNotBlank() && (m.mediaType == null || m.mediaType == "image")
+        val isVid = media.isNotBlank() && m.mediaType == "video"
+        if (isImg) {
+            val holder = ChatMedia.bubbleView(ctx, media, dp(ctx, 240f), dp(ctx, 320f))
+            holder.setOnClickListener { ChatMedia.open(ctx, media) }
+            val hLp = LinearLayout.LayoutParams(dp(ctx, 240f), dp(ctx, 172f))
+            hLp.bottomMargin = dp(ctx, 2f)
+            bub.addView(holder, hLp)
+        } else if (isVid) {
+            val tile = LinearLayout(ctx)
+            tile.orientation = LinearLayout.VERTICAL
+            tile.gravity = Gravity.CENTER
+            tile.background = NativeStyle.Box(
+                ctx, NativeStyle.dp(ctx, 14f),
+                fillSolid = if (m.me) 0x33FFFFFF else 0x1FFFFFFF,
+                strokeColor = if (m.me) ME_LINE else PEER_LINE,
+                strokeWidthPx = NativeStyle.dp(ctx, 1f)
+            )
+            val play = NativeStyle.iconView(ctx, "\uF04B", 17f, 0xFFFFFFFF.toInt())
+            tile.addView(play, LinearLayout.LayoutParams(dp(ctx, 34f), dp(ctx, 34f)))
+            val lbl = line(ctx, "فيديو", 10.5f, if (m.me) ME_META else PEER_META, 700, 18f)
+            lbl.gravity = Gravity.CENTER
+            tile.addView(lbl, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            tile.setOnClickListener {
+                android.widget.Toast.makeText(ctx, "الفيديو لسه بيتفرج عليه من نسخة الويب", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            val tLp = LinearLayout.LayoutParams(dp(ctx, 180f), dp(ctx, 96f))
+            tLp.bottomMargin = dp(ctx, 2f)
+            bub.addView(tile, tLp)
+        }
+        if (m.text.isNotBlank()) {
+            val txt = line(ctx, m.text, 13.5f, if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT, 500, 21.94f, nudge = -1.5f)
+            txt.maxWidth = dp(ctx, 262f)
+            txt.gravity = Gravity.RIGHT
+            bub.addView(txt, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
 
         val meta = LinearLayout(ctx)
         meta.orientation = LinearLayout.HORIZONTAL
@@ -510,3 +547,4 @@ object ChatScreen {
         override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
     }
 }
+
