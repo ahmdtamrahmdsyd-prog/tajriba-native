@@ -170,16 +170,9 @@ class NativeLoginActivity : Activity() {
         }
         val done: (String?) -> Unit = { err ->
             if (err == null) {
-                Auth.checkEnabled { on ->
-                    if (!on) {
-                        Auth.signOut()
-                        Toast.makeText(this, "التسجيل مقفول دلوقتي، جرّب بعد شوية", Toast.LENGTH_LONG).show()
-                    } else {
-                        Notify.register(this)
-                        startActivity(Intent(this, ChatListActivity::class.java))
-                        finish()
-                    }
-                }
+                Notify.register(this)
+                startActivity(Intent(this, ChatListActivity::class.java))
+                finish()
             } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
         }
         if (registerMode) Auth.register(u, p, done) else Auth.login(u, p, done)
