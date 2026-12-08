@@ -215,6 +215,13 @@ object ChatMedia {
     private var playingKey = ""
     private val voiceTicker = android.os.Handler(android.os.Looper.getMainLooper())
 
+    fun fmtDur(sec: Int): String {
+        val s = if (sec < 0) 0 else sec
+        val m = s / 60
+        val r = s % 60
+        return "" + m + ":" + (if (r < 10) "0" else "") + r
+    }
+
     /** بيفصل النوع من أول بايتات الملف بدل ما نسميه m4a على طول. */
     private fun extOf(b: ByteArray): String {
         if (b.size > 12 && b[0] == 0x52.toByte() && b[1] == 0x49.toByte() && b[8] == 0x57.toByte()) return "wav"
