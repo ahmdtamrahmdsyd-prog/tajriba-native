@@ -228,7 +228,12 @@ object ThemeScreen {
         }
         card.clipChildren = true
         card.clipToPadding = true
-        root.addView(card, FrameLayout.LayoutParams(dp(ctx, CARD_W), dp(ctx, CARD_H), Gravity.CENTER))
+        // leftMargin جوه FrameLayout RTL بيتلغى ويرمى المحتوى على اليمين، والكارت الأعرض من الشاشه بيتقص
+        card.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        val dm = ctx.resources.displayMetrics
+        val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
+        val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
+        root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // ===== الهيدر =====
         val head = FrameLayout(ctx)
