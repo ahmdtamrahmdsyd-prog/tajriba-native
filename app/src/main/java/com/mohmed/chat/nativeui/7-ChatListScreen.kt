@@ -359,7 +359,7 @@ object ChatListScreen {
         box.setPadding(s.dpi(ctx, 14f), 0, s.dpi(ctx, 14f), 0)
         box.background = NativeStyle.Box(ctx, s.dp(ctx, 18f), fillSolid = SEARCH_BG, strokeColor = SEARCH_LINE)
         // الشكل المطلوب: خانة بحث واحده بعرض الشاشه والمكبّر جوّاها، مفيش زرار مربع جنبها
-        val boxLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 52f), 1f)
+        val boxLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 48f), 1f)
         searchWrap.addView(box, boxLp)
 
         val mag = s.iconView(ctx, "\uF002", 12f, SEARCH_HINT)
