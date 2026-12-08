@@ -28,7 +28,8 @@ jobs:
           S=app/src/main/java/com/mohmed/chat
           D=native/src/main/java/com/mohmed/chat/nativeui
           mkdir -p "$D" native/src/main/res/font native/src/main/res/drawable native/src/main/res/values
-          cp $S/Store.kt $S/IconSwitch.kt native/src/main/java/com/mohmed/chat/
+          cp $S/Store.kt native/src/main/java/com/mohmed/chat/Store.kt
+          sed -i 's/IconSwitch.current(ctx)/1/' native/src/main/java/com/mohmed/chat/Store.kt
           cp $S/nativeui/6-NativeStyle.kt "$D/NativeStyle.kt"
           cp $S/nativeui/7-ChatListScreen.kt "$D/ChatListScreen.kt"
           cp $S/nativeui/8-LoginScreen.kt "$D/LoginScreen.kt"
