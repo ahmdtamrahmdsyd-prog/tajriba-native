@@ -301,7 +301,8 @@ class ChatListActivity : Activity() {
                 unread = 0,
                 online = false,
                 avatar = info?.first,
-                verified = info?.second ?: false
+                verified = info?.second ?: false,
+                peer = c.peerUid
             )
         }
         val m = ChatListScreen.Model(
@@ -320,6 +321,16 @@ class ChatListActivity : Activity() {
                         putExtra("peer_name", c.peerName)
                     })
                 }
+            },
+            onDelete = { peerUid ->
+                runCatching {
+                    com.google.firebase.database.FirebaseDatabase
+                        .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+                        .getReference("chat_user_lists/" + Store.canon(Store.meName) + "/" + Store.canon(peerUid))
+                        .removeValue()
+                }
+                chats = chats.filterNot { it.peerUid == peerUid }
+                render()
             },
             onNewChat = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
             onSearch = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
