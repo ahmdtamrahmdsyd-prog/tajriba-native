@@ -10,6 +10,9 @@ import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 
@@ -66,8 +69,22 @@ object NewChatScreen {
         val screenH = dm.heightPixels
         val cardW = minOf(NativeStyle.dpi(ctx, 342f), screenW - NativeStyle.dpi(ctx, 32f))
         val cardH = minOf(NativeStyle.dpi(ctx, 232f), screenH - NativeStyle.dpi(ctx, 80f))
-        val ncLp = FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER)
+        // الكارت فى نص المساحه الظاهرى: لو الكيبورد فتح بيفضل فوقه من غير ما المستخدم يظبطه
+        val ncLp = FrameLayout.LayoutParams(cardW, cardH, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        ncLp.topMargin = maxOf(0, (screenH - cardH) / 2)
         root.addView(card, ncLp)
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val vis = android.graphics.Rect()
+            root.getWindowVisibleDisplayFrame(vis)
+            val usable = vis.height()
+            if (usable > 0) {
+                val top = vis.top + maxOf(NativeStyle.dpi(ctx, 8f), (usable - cardH) / 2)
+                if (ncLp.topMargin != top) {
+                    ncLp.topMargin = top
+                    card.layoutParams = ncLp
+                }
+            }
+        }
 
         // زر الإغلاق (شمال الكارت)
         val close = NativeStyle.iconView(ctx, ICON_XMARK, 15f, MUTED)
@@ -89,23 +106,24 @@ object NewChatScreen {
             strokeColor = if (m.query.isEmpty()) FIELD_STROKE else 0x99A78BFA.toInt(),
             strokeWidthPx = NativeStyle.dp(ctx, 1f))
 
-        if (m.query.isEmpty()) {
-            val ph = NativeStyle.text(ctx, m.placeholder, 12f, MUTED, 600)
-            ph.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-            ph.setPadding(0, 0, NativeStyle.dpi(ctx, 16f), 0)
-            field.addView(ph, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        } else {
-            val q = NativeStyle.text(ctx, m.query, 12.5f, WHITE, 700)
-            q.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-            q.setPadding(0, 0, NativeStyle.dpi(ctx, 34f), 0)
-            field.addView(q, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            // الـ@ ثابته جوّه الحقل، المستخدم بيكتب الاسم بس
-            val at = NativeStyle.text(ctx, "@", 13f, 0xFFA78BFA.toInt(), 900)
-            at.gravity = Gravity.CENTER
-            field.addView(at, box(ctx, 20f, 22f, 252f, 14f, at))
-        }
+        // حقل حقيقى بيكتب فيه: بيفتح الكيبورد لوحده وبيتكبر مع الكتابه
+        val ed = EditText(ctx)
+        ed.background = null
+        ed.setTextColor(WHITE)
+        ed.hint = m.placeholder
+        ed.setHintTextColor(MUTED)
+        ed.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12.5f)
+        ed.typeface = NativeStyle.cairo(ctx, 700)
+        ed.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        ed.setPadding(0, 0, NativeStyle.dpi(ctx, 16f), 0)
+        ed.inputType = InputType.TYPE_CLASS_TEXT
+        ed.isSingleLine = true
+        ed.imeOptions = EditorInfo.IME_ACTION_GO
+        ed.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        ed.setText(m.query)
+        ed.setSelection(ed.text.length)
+        field.addView(ed, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         card.addView(field, box(ctx, 286f, 50f, 28f, 76f, field))
 
         // ===== زرار البدء =====

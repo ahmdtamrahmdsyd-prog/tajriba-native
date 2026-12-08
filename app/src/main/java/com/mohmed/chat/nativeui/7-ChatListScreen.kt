@@ -247,30 +247,37 @@ object ChatListScreen {
         nameRow.orientation = LinearLayout.HORIZONTAL
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         nameRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+        // العلامه جلايف من فونت الأيقونات، وكل حاجه فيها من مستند الشكل
+        var bBadge: android.view.View? = null
+        var bLp: LinearLayout.LayoutParams? = null
         if (m.meVerified && Layout.flag("chat_list.header.show_badge", true)) {
-            // العلامه جلايف من فونت الأيقونات، وكل حاجه فيها من مستند الشكل
             val bSize = Layout.num("chat_list.header.badge.size_sp", 15f)
-            val bBadge = s.iconView(
+            bBadge = s.iconView(
                 ctx,
                 Layout.text("chat_list.header.badge.icon", "\uF058"),
                 bSize,
                 Layout.color("chat_list.header.badge.color", ChatScreen.BADGE)
             )
             val bBox = bSize + 4f
-            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, bBox), s.dpi(ctx, bBox))
+            bLp = LinearLayout.LayoutParams(s.dpi(ctx, bBox), s.dpi(ctx, bBox))
             bLp.marginStart = s.dpi(ctx, Layout.num("chat_list.header.badge.gap_dp", 6f))
             bLp.gravity = when (Layout.text("chat_list.header.badge.vertical_align", "center")) {
                 "top" -> Gravity.TOP
                 "bottom" -> Gravity.BOTTOM
                 else -> Gravity.CENTER_VERTICAL
             }
-            nameRow.addView(bBadge, bLp)
         }
         val name = s.text(ctx, m.meName, Layout.num("chat_list.header.name_sp", 18f), 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
         name.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         name.includeFontPadding = false
-        if (Layout.flag("chat_list.header.show_name", true)) nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f)))
+        // العلامه على شمال الاسم: في صف RTL اللي بيتضاف بعد الاسم بيقع على شماله
+        val nameLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f))
+        val badgeFirst = Layout.text("chat_list.header.badge.side", "left") == "right"
+        val showName = Layout.flag("chat_list.header.show_name", true)
+        if (badgeFirst && bBadge != null && bLp != null) nameRow.addView(bBadge, bLp)
+        if (showName) nameRow.addView(name, nameLp)
+        if (!badgeFirst && bBadge != null && bLp != null) nameRow.addView(bBadge, bLp)
         mid.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 26f)))
 
         val subRow = LinearLayout(ctx)
