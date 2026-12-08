@@ -1,0 +1,719 @@
+package com.mohmed.chat
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.google.firebase.firestore.FirebaseFirestore
+import android.widget.CompoundButton
+import android.widget.Switch
+import android.widget.Toast
+import com.mohmed.chat.nativeui.ChatListScreen
+import com.mohmed.chat.nativeui.ChatScreen
+import com.mohmed.chat.nativeui.LoginScreen
+import com.mohmed.chat.nativeui.NativeStyle
+import com.mohmed.chat.nativeui.NewChatScreen
+import com.mohmed.chat.nativeui.ProfileScreen
+import com.mohmed.chat.nativeui.ThemeScreen
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** كل العناصر تحت الـView بالترتيب. */
+class ChatRoomActivity : Activity() {
+
+    private lateinit var content: FrameLayout
+    private var alive = true
+    private var chatId: String = ""
+    private var peerName: String = ""
+    private var peerUid: String = ""
+    private var peerAvatar: android.graphics.Bitmap? = null
+    private var peerVerified: Boolean = false
+    private var peerLoaded = false
+    private var msgs: List<Map<String, Any?>> = emptyList()
+    private var iBlockedThem = false
+    private var theyBlockedMe = false
+    private var blocksListening = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        chatId = intent.getStringExtra("chat_id").orEmpty()
+        peerName = intent.getStringExtra("peer_name").orEmpty().ifBlank { "المستخدم" }
+        peerUid = intent.getStringExtra("peer_uid").orEmpty()
+        if (Store.uid() == null || chatId.isBlank()) { finish(); return }
+        content = FrameLayout(this)
+        content.background = ChatPatternBg()
+        setContentView(content)
+        Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
+        if (Store.meName.isBlank()) {
+            Store.myProfile { row ->
+                if (row != null) {
+                    Store.meName = row.username
+                    Store.presence(row.username, true)
+                    CallRing.attach(this, row.username)
+                    listenBlocks()
+                }
+            }
+        } else {
+            CallRing.attach(this, Store.meName)
+            listenBlocks()
+        }
+        loadPeerCard()
+    }
+
+    /** الحظر زي الويب بالحرف: chat_blocks/<me>/<peer> وchat_blocks/<peer>/<me>. */
+    private fun listenBlocks() {
+        if (blocksListening) return
+        val me = Store.canon(Store.meName)
+        val peer = Store.canon(peerName)
+        if (Store.meName.isBlank() || peerName.isBlank()) return
+        blocksListening = true
+        val db = com.google.firebase.database.FirebaseDatabase
+            .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+            .getReference("chat_blocks")
+        db.child(me).child(peer).addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                iBlockedThem = s.value == true
+                if (alive) render()
+            }
+            override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+        })
+        db.child(peer).child(me).addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                theyBlockedMe = s.value == true
+                if (alive) render()
+            }
+            override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+        })
+    }
+
+    /** صورة وتوثيق الطرف التاني من chat_users/<username> زي الويب. */
+    private fun loadPeerCard() {
+        if (peerLoaded || peerUid.isBlank()) return
+        peerLoaded = true
+        // الصوره والتوثيق من chat_users/<@name> زي الويب (مش من users، اللي مفاتيحه uid)
+        val name = peerName.ifBlank { Store.canon(peerUid) }
+        Store.readChatUser(name) { av, ver ->
+            peerAvatar = decodeAvatarB64(av)
+            peerVerified = ver
+            if (alive) render()
+        }
+    }
+
+    override fun onDestroy() { alive = false; super.onDestroy() }
+
+    private fun render() {
+        if (!alive) return
+        content.removeAllViews()
+        val myUid = Store.uid()
+        val list = msgs.mapNotNull { m ->
+            val text = m["text"] as? String ?: ""
+            val media = (m["mediaUrl"] as? String) ?: (m["audioData"] as? String)
+            val dur = (m["dur"] as? Long)?.toInt() ?: ((m["dur"] as? Double)?.toInt() ?: 0)
+            if (text.isBlank() && media.isNullOrBlank()) return@mapNotNull null
+            ChatScreen.Msg(
+                text = text,
+                time = clockTime((m["ts"] as? Long) ?: 0L),
+                me = (m["from"] as? String) == Store.canon(Store.meName),
+                mediaType = m["type"] as? String,
+                media = media,
+                dur = dur
+            )
+        }
+        val blockedNow = iBlockedThem || theyBlockedMe
+        val model = ChatScreen.Model(
+            blocked = blockedNow,
+            peerName = peerName,
+            status = "متصل الآن",
+            online = true,
+            verified = peerVerified,
+            avatar = peerAvatar,
+            initial = (peerName.removePrefix("@").firstOrNull() ?: 'U').uppercase(),
+            msgs = list
+        )
+        val root = ChatScreen.build(this, model)
+        content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.findText(ChatScreen.ICON_BACK)?.setOnClickListener { finish() }
+        // الشريط العلوي زي الويب: مكالمة + سمات + حظر
+        root.findText(ChatScreen.ICON_PALETTE)?.setOnClickListener {
+            startActivity(Intent(this, ThemeActivity::class.java))
+        }
+        root.findText(ChatScreen.ICON_PHONE)?.setOnClickListener {
+            runCatching {
+                startActivity(Intent(this, CallActivity::class.java).apply {
+                    putExtra("peer_name", peerName)
+                    putExtra("incoming", false)
+                })
+            }.onFailure {
+                Toast.makeText(this, "مش قادر أبدأ المكالمة دلوقتي، جرّب تاني", Toast.LENGTH_SHORT).show()
+            }
+        }
+        // الحظر: بيقلب chat_blocks/<me>/<peer> زي زر الويب
+        root.findText(if (blockedNow) "إلغاء الحظر" else "حظر")?.setOnClickListener {
+            runCatching {
+                com.google.firebase.database.FirebaseDatabase
+                    .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+                    .getReference("chat_blocks")
+                    .child(Store.canon(Store.meName))
+                    .child(Store.canon(peerName))
+                    .setValue(!iBlockedThem)
+            }.onFailure {
+                Toast.makeText(this, "مش قادر أغيّر الحظر دلوقتي", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // المشبك: اختيار صوره، ضغطها زي الويب، وبعدين إرسالها كـtype=image
+        root.findText(ChatScreen.ICON_CLIP)?.setOnClickListener { pickImage() }
+
+        val hint = root.findText(model.hint) ?: return
+        val parent = hint.parent as? ViewGroup ?: return
+        val idx = parent.indexOfChild(hint)
+        val lp = hint.layoutParams
+        val ed = EditText(this)
+        ed.typeface = NativeStyle.cairo(this, 600)
+        ed.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
+        ed.setTextColor(Color.WHITE)
+        ed.setHintTextColor(ChatScreen.FIELD_HINT)
+        ed.hint = model.hint
+        ed.includeFontPadding = false
+        ed.background = hint.background
+        ed.setPadding(hint.paddingLeft, 0, hint.paddingRight, 0)
+        ed.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        ed.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        ed.imeOptions = EditorInfo.IME_ACTION_SEND
+        ed.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) { send(ed); true } else false
+        }
+        // المايك بيبقى زرار إرسال أول ما يكتب حرف، ويرجع مايك لو الحقل فضي
+        val micBtn = root.findText(ChatScreen.ICON_MIC)
+        ed.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val has = !s.isNullOrBlank()
+                micBtn?.text = if (has) ChatScreen.ICON_SEND else ChatScreen.ICON_MIC
+            }
+        })
+        micBtn?.setOnClickListener {
+            if (!ed.text.isNullOrBlank()) send(ed)
+            else startVoice()
+        }
+        // زرار الإيموجي بيفتح اللوحه زي الصفحه
+        root.findText(ChatScreen.ICON_SMILE)?.setOnClickListener { showEmoji(ed) }
+
+        parent.removeViewAt(idx)
+        parent.addView(ed, idx, lp)
+    }
+
+    /** لوحة الإيموجي زي الصفحه: شبكه 8 أعمدة فوق صندوق الكتابه. */
+    private fun showEmoji(ed: EditText) {
+        val d = android.app.Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.setBackgroundColor(0xFF0B1220.toInt())
+        card.setPadding(NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 6f), NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 6f))
+
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val t = NativeStyle.text(this, "إيموجي", 12f, 0xFFFFFFFF.toInt(), 900)
+        t.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        head.addView(t, LinearLayout.LayoutParams(0, NativeStyle.dpi(this, 34f), 1f))
+        val x = NativeStyle.text(this, "إغلاق", 11f, 0xFF94A3B8.toInt(), 800)
+        x.gravity = Gravity.CENTER
+        x.setOnClickListener { d.dismiss() }
+        head.addView(x, LinearLayout.LayoutParams(NativeStyle.dpi(this, 70f), NativeStyle.dpi(this, 34f)))
+        card.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val grid = LinearLayout(this)
+        grid.orientation = LinearLayout.VERTICAL
+        val rowH = NativeStyle.dpi(this, 38f)
+        var row: LinearLayout? = null
+        EMOJIS.forEachIndexed { i, e ->
+            if (i % 8 == 0) {
+                val r = LinearLayout(this)
+                r.orientation = LinearLayout.HORIZONTAL
+                r.layoutDirection = View.LAYOUT_DIRECTION_RTL
+                grid.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH))
+                row = r
+            }
+            val b = TextView(this)
+            b.text = e
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20f)
+            b.gravity = Gravity.CENTER
+            b.setOnClickListener {
+                val p0 = ed.selectionStart.coerceAtLeast(0)
+                ed.text.insert(p0, e)
+            }
+            row!!.addView(b, LinearLayout.LayoutParams(0, rowH, 1f))
+        }
+        val sv = android.widget.ScrollView(this)
+        sv.addView(grid)
+        card.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NativeStyle.dpi(this, 232f)))
+
+        d.setContentView(card)
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF0B1220.toInt()))
+        d.window?.setGravity(Gravity.BOTTOM)
+        val w = resources.displayMetrics.widthPixels
+        d.window?.setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.show()
+    }
+
+    private val EMOJIS = listOf(
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
+        "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰",
+        "😘", "😗", "😙", "😚", "😋", "😛", "😝", "😜",
+        "🤪", "🤨", "🧐", "🤓", "😎", "🥳", "😏", "😒",
+        "😞", "😔", "😟", "😕", "🙁", "😣", "😖", "😫",
+        "😩", "🥺", "😢", "😭", "😤", "😠", "😡", "🤬",
+        "🤯", "😳", "🥵", "🥶", "😱", "😨", "😰", "😥",
+        "👍", "👎", "👏", "🙌", "🤝", "🙏", "💪", "✌️",
+        "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍",
+        "💔", "💯", "🔥", "✨", "🎉", "🎊", "🌹", "🌸",
+        "🌙", "☀️", "⭐", "⚡", "💧", "🍀", "🎁", "🎈",
+        "☕", "🍵", "🍰", "🍕", "🍔", "🍟", "🍎", "🍉"
+    )
+
+    private val REQ_IMG = 7712
+
+    private fun pickImage() {
+        runCatching {
+            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_IMG)
+        }.onFailure {
+            Toast.makeText(this, "مفيش تطبيق صور على الجهاز", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_IMG || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        Toast.makeText(this, "بيتم تجهيز الصورة…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val dataUrl = ChatMedia.compress(this, uri)
+            runOnUiThread {
+                if (dataUrl.isBlank()) {
+                    Toast.makeText(this, "مش قادر أقرا الصورة دي، جرّب صورة تانية.", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                ChatMedia.confirm(this, dataUrl) {
+                    Store.sendMedia(chatId, Store.meName, peerUid, "image", dataUrl) { err ->
+                        if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }.start()
+    }
+
+    // ===== الرسايل الصوتيه: إذن عند الضغط، تسجيل، مؤقت مع إلغاء وإرسال =====
+    private var rec: android.media.MediaRecorder? = null
+    private var recFile: java.io.File? = null
+    private var recSecs = 0
+    private var recDialog: android.app.Dialog? = null
+    private var recHandler: android.os.Handler? = null
+
+    private fun startVoice() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 92)
+            return
+        }
+        if (rec != null) return
+        runCatching { beginRecording() }.onFailure {
+            stopRecorder()
+            Toast.makeText(this, "مش قادر أبدأ التسجيل، اتأكد إن المايك مش مستخدم في حاجه تانيه", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 92) return
+        if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) startVoice()
+        else Toast.makeText(this, "من غير إذن المايك مش هينفع أسجل رساله صوتيه", Toast.LENGTH_LONG).show()
+    }
+
+    private fun beginRecording() {
+        val f = java.io.File(cacheDir, "rec_" + System.currentTimeMillis() + ".m4a")
+        val r = if (android.os.Build.VERSION.SDK_INT >= 31) android.media.MediaRecorder(this) else android.media.MediaRecorder()
+        r.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+        r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+        r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+        r.setAudioEncodingBitRate(64000)
+        r.setAudioSamplingRate(44100)
+        r.setOutputFile(f.absolutePath)
+        r.prepare()
+        r.start()
+        rec = r
+        recFile = f
+        recSecs = 0
+
+        val d = android.app.Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.HORIZONTAL
+        card.gravity = Gravity.CENTER_VERTICAL
+        card.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        card.setPadding(NativeStyle.dpi(this, 12f), NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 12f), NativeStyle.dpi(this, 8f))
+        card.background = NativeStyle.Box(this, NativeStyle.dp(this, 22f), fillSolid = 0xFF0F172A.toInt(),
+            strokeColor = 0x33FFFFFF, strokeWidthPx = NativeStyle.dp(this, 1f))
+
+        val dot = View(this)
+        dot.background = NativeStyle.Box(this, NativeStyle.dp(this, 5f), fillSolid = 0xFFEF4444.toInt())
+        card.addView(dot, LinearLayout.LayoutParams(NativeStyle.dpi(this, 10f), NativeStyle.dpi(this, 10f)))
+
+        val timer = NativeStyle.text(this, "0:00", 13f, 0xFFFFFFFF.toInt(), 900)
+        timer.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        val tLp = LinearLayout.LayoutParams(0, NativeStyle.dpi(this, 38f), 1f)
+        tLp.marginStart = NativeStyle.dpi(this, 10f)
+        card.addView(timer, tLp)
+
+        val cancel = NativeStyle.text(this, "إلغاء", 11.5f, 0xFFFCA5A5.toInt(), 800)
+        cancel.gravity = Gravity.CENTER
+        cancel.background = NativeStyle.Box(this, NativeStyle.dp(this, 12f), fillSolid = 0xFF2A1216.toInt(),
+            strokeColor = 0x66F87171, strokeWidthPx = NativeStyle.dp(this, 1f))
+        card.addView(cancel, LinearLayout.LayoutParams(NativeStyle.dpi(this, 62f), NativeStyle.dpi(this, 38f)))
+
+        val sendB = NativeStyle.text(this, "إرسال", 11.5f, 0xFFFFFFFF.toInt(), 800)
+        sendB.gravity = Gravity.CENTER
+        sendB.background = NativeStyle.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(this, 12f))
+        val sLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 70f), NativeStyle.dpi(this, 38f))
+        sLp.marginStart = NativeStyle.dpi(this, 8f)
+        card.addView(sendB, sLp)
+
+        d.setContentView(card)
+        d.setCancelable(false)
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        d.window?.setGravity(Gravity.BOTTOM)
+        val w = resources.displayMetrics.widthPixels
+        d.window?.setLayout(w - NativeStyle.dpi(this, 24f), ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.show()
+        recDialog = d
+
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        recHandler = h
+        val tick = object : Runnable {
+            override fun run() {
+                recSecs++
+                timer.text = ChatMedia.fmtDur(recSecs)
+                if (recSecs >= 120) { finishRecording(true); return }
+                h.postDelayed(this, 1000)
+            }
+        }
+        h.postDelayed(tick, 1000)
+
+        cancel.setOnClickListener { finishRecording(false) }
+        sendB.setOnClickListener { finishRecording(true) }
+    }
+
+    private fun stopRecorder() {
+        recHandler?.removeCallbacksAndMessages(null)
+        recHandler = null
+        val r = rec
+        rec = null
+        if (r != null) {
+            runCatching { r.stop() }
+            runCatching { r.release() }
+        }
+    }
+
+    private fun finishRecording(sendIt: Boolean) {
+        val secs = recSecs
+        stopRecorder()
+        recDialog?.dismiss()
+        recDialog = null
+        val f = recFile
+        recFile = null
+        if (f == null) return
+        if (!sendIt || secs < 1) {
+            runCatching { f.delete() }
+            if (sendIt) Toast.makeText(this, "التسجيل قصير جدًا", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Thread {
+            val bytes = runCatching { f.readBytes() }.getOrNull()
+            runOnUiThread {
+                if (!alive) { runCatching { f.delete() }; return@runOnUiThread }
+                if (bytes == null || bytes.isEmpty()) {
+                    Toast.makeText(this, "مش قادر أقرا التسجيل، جرّب تاني", Toast.LENGTH_SHORT).show()
+                    runCatching { f.delete() }
+                    return@runOnUiThread
+                }
+                val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                val url = "data:audio/mp4;base64," + b64
+                Store.sendAudio(chatId, Store.meName, peerUid, url, secs) { err ->
+                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                }
+                runCatching { f.delete() }
+            }
+        }.start()
+    }
+
+    private fun send(ed: EditText) {
+        val text = ed.text.toString().trim()
+        if (text.isEmpty()) return
+        ed.setText("")
+        Store.send(chatId, Store.meName, peerUid, text) { err ->
+            if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+        }
+    }
+}
+
+/** الملف الشخصي: بيانات الحساب الحقيقية، والخروج. */
+class ProfileActivity : Activity() {
+
+    private var me: UserRow? = null
+    private var meAvatarBmp: android.graphics.Bitmap? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val content = FrameLayout(this)
+        content.setBackgroundColor(0xFF030712.toInt())
+        setContentView(content)
+        Store.myProfile { row ->
+            me = row
+            if (meAvatarBmp == null && row != null) {
+                meAvatarBmp = decodeAvatarB64(row.avatar)
+                if (meAvatarBmp == null) {
+                    Store.readChatUser(Store.canon(row.username)) { av, _ ->
+                        val b = decodeAvatarB64(av)
+                        if (b != null) {
+                            meAvatarBmp = b
+                            recreate()
+                        }
+                    }
+                }
+            }
+            content.removeAllViews()
+            val m = ProfileScreen.Model(
+                username = row?.username?.let { "@" + it } ?: "",
+                initial = (row?.name?.firstOrNull() ?: 'U').toString(),
+                avatar = meAvatarBmp,
+                appLockAvailable = false,
+                appLockOn = false
+            )
+            val root = ProfileScreen.build(this, m)
+            content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            val isAdmin = Store.uid() == Auth.ADMIN_UID
+            val save = root.findText(m.saveLabel)
+            // الحفظ بيعمل زي الويب: كلمه مرور جديده + تغيير اسم المستخدم
+            save?.setOnClickListener {
+                val fields = allViews(root).filterIsInstance<EditText>()
+                val newUser = fields.getOrNull(0)?.text?.toString().orEmpty().trim().removePrefix("@")
+                val newPass = fields.getOrNull(1)?.text?.toString().orEmpty()
+                save.isEnabled = false
+                Store.saveProfile(me?.username ?: "", newUser, newPass, { err ->
+                    save.isEnabled = true
+                    if (err == null) {
+                        android.widget.Toast.makeText(this, "تم حفظ التغييرات", android.widget.Toast.LENGTH_SHORT).show()
+                        Store.myProfile { r2 -> me = r2 }
+                    } else {
+                        android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                })
+            }
+            root.findText(ProfileScreen.ICON_XMARK)?.setOnClickListener { finish() }
+            root.findText(m.logoutLabel)?.setOnClickListener {
+                Store.signOut()
+                startActivity(Intent(this, NativeLoginActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                })
+                finish()
+            }
+        }
+    }
+}
+
+/** سمة الدردشة: الشاشة المعتمدة زي ما هي. */
+class ThemeActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = ThemeScreen.build(this, ThemeScreen.Model())
+        setContentView(root)
+        root.findText(ThemeScreen.ICON_XMARK)?.setOnClickListener { finish() }
+        // زرار الإعاده مش بيقفل الشاشه: بيقول بصراحه إن التغيير لسه مش متاح
+        root.findText(ThemeScreen.Model().resetLabel)?.setOnClickListener {
+            android.widget.Toast.makeText(this, "تغيير الخلفيه لسه مش متاح في النسخه دي", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** محادثة جديدة: بحث حقيقي على اسم المستخدم، وبعدها بيفتح المحادثة. */
+class NewChatActivity : Activity() {
+
+    private var query = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        show()
+    }
+
+    private fun show() {
+        val m = NewChatScreen.Model(query = query)
+        val root = NewChatScreen.build(this, m)
+        setContentView(root)
+
+        val fields = allViews(root).filterIsInstance<EditText>()
+        val ed = fields.firstOrNull()
+        if (ed != null) {
+            ed.setText(query)
+            ed.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) { query = s?.toString().orEmpty() }
+            })
+            ed.imeOptions = EditorInfo.IME_ACTION_GO
+            ed.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_GO) { start(ed.text.toString()); true } else false
+            }
+        }
+        root.findText(NewChatScreen.ICON_XMARK)?.setOnClickListener { finish() }
+        root.findText(m.actionLabel)?.setOnClickListener { start(ed?.text?.toString() ?: query) }
+    }
+
+    private fun start(raw: String) {
+        val name = raw.trim().removePrefix("@").trim()
+        if (name.isBlank()) {
+            Toast.makeText(this, "اكتب اسم المستخدم", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Store.searchUser(name) { user, err ->
+            if (user == null) {
+                Toast.makeText(this, err ?: "مفيش مستخدم بالاسم ده", Toast.LENGTH_LONG).show()
+                return@searchUser
+            }
+            Store.myProfile { me ->
+                if (me == null) return@myProfile
+                Store.ensureChat(me.username, user.username) { chatId ->
+                    startActivity(Intent(this, ChatRoomActivity::class.java).apply {
+                        putExtra("chat_id", chatId)
+                        putExtra("peer_uid", user.username)
+                        putExtra("peer_name", "@" + user.username)
+                    })
+                    finish()
+                }
+            }
+        }
+    }
+}
+
+/** لوحة الأدمن: مفتاح واحد «تفعيل الحسابات» — التغيير بيوصل للتطبيق في نفس الثانية. */
+class AdminActivity : Activity() {
+
+    private var listener: com.google.firebase.firestore.ListenerRegistration? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val s = NativeStyle
+        val root = FrameLayout(this)
+        root.setBackgroundColor(0xFF030712.toInt())
+        setContentView(root)
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(s.dpi(this, 18f), s.dpi(this, 26f), s.dpi(this, 18f), s.dpi(this, 18f))
+        root.addView(col, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        val back = TextView(this)
+        back.text = "رجوع"
+        back.typeface = s.cairo(this, 700)
+        back.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12.5f)
+        back.setTextColor(0xFFA78BFA.toInt())
+        back.gravity = Gravity.CENTER_VERTICAL
+        back.setOnClickListener { finish() }
+        col.addView(back, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, s.dpi(this, 40f)
+        ))
+
+        val title = TextView(this)
+        title.text = "لوحة الأدمن"
+        title.typeface = s.cairo(this, 900)
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18f)
+        title.setTextColor(Color.WHITE)
+        val tLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        tLp.topMargin = s.dpi(this, 10f)
+        col.addView(title, tLp)
+
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.setPadding(s.dpi(this, 16f), s.dpi(this, 14f), s.dpi(this, 16f), s.dpi(this, 14f))
+        card.background = NativeStyle.Box(
+            this, s.dp(this, 16f), fillSolid = 0xE60F172A.toInt(),
+            strokeColor = 0x12FFFFFF, strokeWidthPx = s.dp(this, 1f)
+        )
+        val cLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        cLp.topMargin = s.dpi(this, 18f)
+        col.addView(card, cLp)
+
+        val label = TextView(this)
+        label.text = "تفعيل الحسابات"
+        label.typeface = s.cairo(this, 700)
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+        label.setTextColor(0xFFE9EEF7.toInt())
+        card.addView(label)
+
+        val hint = TextView(this)
+        hint.text = "لما تقفله: مفيش تسجيل جديد ومفيش دخول جديد. اللي جوّه حسابه بيفضل زي ما هو، وأنا (الأدمن) بدخل عادي."
+        hint.typeface = s.cairo(this, 600)
+        hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+        hint.setTextColor(0xFF94A3B8.toInt())
+        val hLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        hLp.topMargin = s.dpi(this, 6f)
+        card.addView(hint, hLp)
+
+        val sw = Switch(this)
+        sw.typeface = s.cairo(this, 700)
+        sw.setTextColor(0xFFE9EEF7.toInt())
+        sw.text = "مفتوح"
+        val sLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, s.dpi(this, 48f)
+        )
+        sLp.topMargin = s.dpi(this, 10f)
+        card.addView(sw, sLp)
+
+        val db = FirebaseFirestore.getInstance()
+        val ref = db.collection("users").document(Auth.ADMIN_UID)
+        listener = ref.addSnapshotListener { snap, _ ->
+            val on = snap?.getBoolean("accountsOn") ?: true
+            sw.setOnCheckedChangeListener(null)
+            sw.isChecked = on
+            sw.text = if (on) "مفتوح" else "مقفول"
+            sw.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
+                sw.text = if (checked) "مفتوح" else "مقفول"
+                ref.set(hashMapOf("accountsOn" to checked), com.google.firebase.firestore.SetOptions.merge())
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        listener?.remove()
+        super.onDestroy()
+    }
+}
+
+/** فك صورة الأفاتار (base64 من الريال تايم) إلى Bitmap. */
+
+
