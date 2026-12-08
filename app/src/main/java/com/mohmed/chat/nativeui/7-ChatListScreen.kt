@@ -57,6 +57,7 @@ object ChatListScreen {
         val meInitial: String = "U",
         val status: String = "متصل الآن",
         val storyLabel: String = "حالتك",
+        val peer: String = "",
         val storyPeers: List<String> = emptyList(),
         val storyPeersPhoto: android.graphics.Bitmap? = null,
         val searchHint: String = "ابحث باسم المستخدم (مثال: user@)...",
@@ -66,6 +67,7 @@ object ChatListScreen {
     /** أفعال الشاشه — الشاشه بترسم، واللى بيستخدمها هو اللى بيحدد يعمل إيه. */
     class Handlers(
         val onRow: (Int) -> Unit = {},
+        val onDelete: (String) -> Unit = {},
         val onNewChat: () -> Unit = {},
         val onProfile: () -> Unit = {},
         val onSearch: () -> Unit = {},
@@ -318,10 +320,18 @@ object ChatListScreen {
         list.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 8f), s.dpi(ctx, 16f), 0)
         col.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         m.rows.forEachIndexed { i, row ->
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 86f))
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 84f))
             if (i > 0) lp.topMargin = s.dpi(ctx, 10f)
             val rv = rowView(ctx, row)
             rv.setOnClickListener { h.onRow(i) }
+            rv.setOnLongClickListener {
+                android.app.AlertDialog.Builder(ctx)
+                    .setMessage("حذف المحادثة من القائمة؟")
+                    .setPositiveButton("حذف") { _, _ -> h.onDelete(row.peer) }
+                    .setNegativeButton("إلغاء", null)
+                    .show()
+                true
+            }
             list.addView(rv, lp)
         }
 
@@ -346,9 +356,10 @@ object ChatListScreen {
         val card = LinearLayout(ctx)
         card.orientation = LinearLayout.HORIZONTAL
         card.gravity = Gravity.CENTER_VERTICAL
-        card.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 16f), s.dpi(ctx, 16f), s.dpi(ctx, 16f))
+        card.setPadding(s.dpi(ctx, 14f), s.dpi(ctx, 12f), s.dpi(ctx, 14f), s.dpi(ctx, 12f))
+        card.clipToOutline = true
         card.background = NativeStyle.Box(
-            ctx, s.dp(ctx, 24f),
+            ctx, s.dp(ctx, 22f),
             fillTop = ROW_TOP, fillBottom = ROW_BOTTOM, strokeColor = ROW_LINE,
             glowColor = 0xCC000000.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 50f), glowSpread = -s.dp(ctx, 10f)
         )
@@ -363,15 +374,15 @@ object ChatListScreen {
             val iv = LoginScreen.RoundLogoView(ctx, avBitmap, s.dp(ctx, 16f))
             av.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 52f), s.dpi(ctx, 52f))
-        avLp2.marginEnd = s.dpi(ctx, 12f)
+        val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f))
+        avLp2.marginEnd = s.dpi(ctx, 14f)
 
         val texts = LinearLayout(ctx)
         texts.orientation = LinearLayout.VERTICAL
         // الصفحه: عامود النص قاعد على أرضية الكارت (مقيس من الاسكرين شوت)
         texts.gravity = Gravity.BOTTOM
-        val textsLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 52f), 1f)
-        textsLp.marginEnd = s.dpi(ctx, 14f)
+        val textsLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 48f), 1f)
+        textsLp.marginEnd = s.dpi(ctx, 12f)
 
         // DOM: [.pres-dot, h4.chat-name] بفاصل gap-1، والدوت عليه margin-right:6px
         val nameRow = LinearLayout(ctx)
