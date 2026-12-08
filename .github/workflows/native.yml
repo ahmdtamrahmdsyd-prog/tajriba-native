@@ -1,0 +1,84 @@
+name: native
+on:
+  push:
+    paths:
+      - 'native/**'
+      - '.github/workflows/native.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Sources
+        run: |
+          set -e
+          D=native/src/main/java/com/mohmed/chat/nativeui
+          mkdir -p "$D" native/src/main/res/font native/src/main/res/drawable native/src/main/res/values
+          cp app/src/main/java/com/mohmed/chat/Store.kt native/src/main/java/com/mohmed/chat/Store.kt
+          cp 6-NativeStyle.kt "$D/NativeStyle.kt"
+          cp 7-ChatListScreen.kt "$D/ChatListScreen.kt"
+          cp 8-LoginScreen.kt "$D/LoginScreen.kt"
+          cp 9-ChatScreen.kt "$D/ChatScreen.kt"
+          cp 10-ProfileScreen.kt "$D/ProfileScreen.kt"
+          cp 11-ThemeScreen.kt "$D/ThemeScreen.kt"
+          cp 12-StoriesViewer.kt "$D/StoriesViewer.kt"
+          cp 13-StoryViewerV2.kt "$D/StoryViewerV2.kt"
+          cp app/src/main/res/drawable/pat_*.xml native/src/main/res/drawable/
+          cat > native/src/main/res/values/styles.xml <<'XML'
+          <resources>
+            <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+              <item name="android:windowBackground">#030712</item>
+              <item name="android:statusBarColor">#030712</item>
+              <item name="android:navigationBarColor">#030712</item>
+            </style>
+          </resources>
+          XML
+          cat > native/src/main/res/drawable/app_icon.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#2563EB" android:pathData="M0,0h108v108h-108z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M30,34h48a6,6 0 0 1 6,6v24a6,6 0 0 1 -6,6h-24l-12,10v-10h-12a6,6 0 0 1 -6,-6v-24a6,6 0 0 1 6,-6z" />
+          </vector>
+          XML
+          python3 - <<'PY'
+          import json
+          d=json.load(open('google-services.json'))
+          for c in d['client']:
+              c['client_info']['android_client_info']['package_name']='com.mohmed.chat.native'
+          json.dump(d,open('native/google-services.json','w'),indent=2)
+          PY
+          curl -sSL -o native/src/main/res/font/cairo_regular.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
+          for n in cairo_bold cairo_semibold cairo_extrabold cairo_black; do cp native/src/main/res/font/cairo_regular.ttf "native/src/main/res/font/$n.ttf"; done
+          curl -sSL -o native/src/main/res/font/fa_solid.ttf "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/6.x/webfonts/fa-solid-900.ttf"
+          curl -sSL -o native/src/main/res/font/fa_regular.ttf "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/6.x/webfonts/fa-regular-400.ttf"
+          ls -l native/src/main/res/font native/src/main/res/drawable
+      - name: Build
+        run: |
+          cd native
+          gradle assembleRelease --no-daemon --console=plain
+      - name: Verify
+        run: |
+          set -e
+          APK=$(ls native/build/outputs/apk/release/*.apk | head -1)
+          echo "APK=$APK"
+          ls -l "$APK"
+          rm -rf /tmp/v && mkdir -p /tmp/v && unzip -o -q "$APK" -d /tmp/v
+          python3 - <<'PY'
+          import re
+          m = open('/tmp/v/AndroidManifest.xml','rb').read().decode('utf-16-le','ignore')
+          print('ACTIVITIES:', sorted(set(re.findall(r'com\.mohmed\.chat\.[A-Za-z]+', m))))
+          print('LAUNCHER:', 'android.intent.category.LAUNCHER' in m)
+          PY
+          echo '--- dex classes ---'
+          strings /tmp/v/classes.dex | grep -oE "Lcom/mohmed/chat/(nativeui/)?[A-Za-z]+;" | sort -u
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: native-${{ github.run_number }}
+          files: native/build/outputs/apk/release/*.apk
