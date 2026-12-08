@@ -79,7 +79,7 @@ class StoryComposerActivity : Activity() {
         publish.gravity = Gravity.CENTER
         publish.setPadding(dpi(22), dpi(12), dpi(22), dpi(12))
         publish.background = com.mohmed.chat.nativeui.NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), dpi(16).toFloat())
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), dpi(16).toFloat())
         val pLp = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         pLp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
