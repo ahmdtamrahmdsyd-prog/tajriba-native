@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.mohmed.chat.R
 
 /**
  * شاشة قائمة المحادثات native — منقوله من الصفحه القديمه:
@@ -355,11 +356,15 @@ object ChatListScreen {
         // الأفاتار على اليمين (RTL): بنضيفه الأول في تخطيط LTR ونظبط الأوزان
         val av = FrameLayout(ctx)
         av.background = NativeStyle.Box(ctx, s.dp(ctx, 16f), fillSolid = 0xFF6D28D9.toInt(), strokeColor = ROW_AV_LINE)
-        if (r.avatar != null) {
-            val iv = LoginScreen.RoundLogoView(ctx, r.avatar, s.dp(ctx, 16f))
+        val avBitmap = r.avatar ?: runCatching {
+            android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.app_icon)
+        }.getOrNull()
+        if (avBitmap != null) {
+            val iv = LoginScreen.RoundLogoView(ctx, avBitmap, s.dp(ctx, 16f))
             av.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 52f), s.dpi(ctx, 52f))
+        avLp2.marginEnd = s.dpi(ctx, 12f)
 
         val texts = LinearLayout(ctx)
         texts.orientation = LinearLayout.VERTICAL
