@@ -405,6 +405,45 @@ object Store {
             }
     }
 
+    /** إشعار مكالمه للطرف التاني: نفس الريلاي، بس type=call عشان الشاشه الكامله والرنه. */
+    fun notifyCall(peer: String, callId: String) {
+        val user = auth.currentUser ?: return
+        val key = normalize(peer)
+        db.collection("usernames").document(key).get()
+            .addOnSuccessListener { u ->
+                val peerUid = u.getString("uid") ?: return@addOnSuccessListener
+                if (peerUid == user.uid) return@addOnSuccessListener
+                db.collection("tokens").document(peerUid).get()
+                    .addOnSuccessListener { t ->
+                        val tok = t.getString("token") ?: ""
+                        if (tok.isBlank()) return@addOnSuccessListener
+                        user.getIdToken(false).addOnSuccessListener { tr ->
+                            val body = org.json.JSONObject()
+                            body.put("type", "call")
+                            body.put("targetToken", tok)
+                            body.put("callId", callId)
+                            body.put("fromUid", user.uid)
+                            body.put("fromName", meName)
+                            Thread {
+                                try {
+                                    val c = java.net.URL("https://mado-mail-api.vercel.app/api/push")
+                                        .openConnection() as java.net.HttpURLConnection
+                                    c.requestMethod = "POST"
+                                    c.connectTimeout = 15000
+                                    c.readTimeout = 15000
+                                    c.setRequestProperty("Content-Type", "application/json")
+                                    c.setRequestProperty("Authorization", "Bearer " + tr.token)
+                                    c.doOutput = true
+                                    c.outputStream.use { it.write(body.toString().toByteArray()) }
+                                    c.responseCode
+                                    c.disconnect()
+                                } catch (e: Exception) { }
+                            }.start()
+                        }
+                    }
+            }
+    }
+
     /** اسمي اللي بيتبعت في الإشعارات */
     @Volatile
     var meName: String = ""
