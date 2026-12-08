@@ -255,7 +255,7 @@ class ChatListActivity : Activity() {
         peerTried.add(uname)
         com.google.firebase.database.FirebaseDatabase
             .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-            .getReference("chat_users").child(uname)
+            .getReference("chat_users").child(Store.canon(uname))
             .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
                 override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
                     val av = s.child("avatar").getValue(String::class.java)
@@ -386,7 +386,7 @@ class ChatRoomActivity : Activity() {
                 val uname = doc.getString("username")
                 if (uname.isNullOrBlank()) return@addOnSuccessListener
                 com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-                    .getReference("chat_users").child(uname)
+                    .getReference("chat_users").child(Store.canon(uname))
                     .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
                         override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
                             peerAvatar = decodeAvatarB64(s.child("avatar").getValue(String::class.java))
@@ -407,7 +407,7 @@ class ChatRoomActivity : Activity() {
         val list = msgs.mapNotNull { m ->
             val text = m["text"] as? String ?: return@mapNotNull null
             if (text.isBlank()) return@mapNotNull null
-            ChatScreen.Msg(text = text, time = clockTime((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == myUid)
+            ChatScreen.Msg(text = text, time = clockTime((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == Store.canon(Store.meName))
         }
         val model = ChatScreen.Model(
             peerName = peerName,
