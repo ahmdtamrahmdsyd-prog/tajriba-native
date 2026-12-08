@@ -51,12 +51,12 @@ class ChatPatternBg : android.graphics.drawable.Drawable() {
     init {
         val c = android.graphics.Canvas(tile)
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        p.color = 0x1FA78BFA
-        c.drawCircle(14f, 14f, 1.7f, p)
-        c.drawCircle(42f, 42f, 1.7f, p)
-        p.color = 0x12A78BFA
-        c.drawCircle(42f, 14f, 1.2f, p)
-        c.drawCircle(14f, 42f, 1.2f, p)
+        p.color = Theme.color("chat_dot", 0x0CA78BFA)
+        c.drawCircle(14f, 14f, 1.4f, p)
+        c.drawCircle(42f, 42f, 1.4f, p)
+        p.color = Theme.color("chat_dot_soft", 0x07A78BFA)
+        c.drawCircle(42f, 14f, 1f, p)
+        c.drawCircle(14f, 42f, 1f, p)
     }
 
     override fun draw(canvas: android.graphics.Canvas) {
@@ -64,7 +64,7 @@ class ChatPatternBg : android.graphics.drawable.Drawable() {
         if (r.isEmpty) return
         val g = android.graphics.LinearGradient(
             0f, r.top.toFloat(), 0f, r.bottom.toFloat(),
-            intArrayOf(0xFF150E2A.toInt(), 0xFF0A0713.toInt(), 0xFF07060F.toInt()),
+            intArrayOf(Theme.color("chat_bg_top", 0xFF100D22.toInt()), Theme.color("chat_bg_mid", 0xFF08060F.toInt()), Theme.color("chat_bg_bottom", 0xFF050508.toInt())),
             floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP
         )
         base.shader = g
