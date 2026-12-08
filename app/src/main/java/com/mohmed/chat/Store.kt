@@ -212,14 +212,14 @@ object Store {
         val rt = rtdb()
         val now = System.currentTimeMillis()
         val msg = hashMapOf<String, Any>(
-            "sender" to normalize(me),
+            "sender" to canon(me),
             "text" to text,
             "time" to isoNow(),
             "seen" to false
         )
         rt.child("chat_messages").child(chatId).child("msgs").push().setValue(msg)
             .addOnSuccessListener {
-                for (k in listOf(normalize(me), canon(me))) {
+                for (k in listOf(canon(me))) {
                     rt.child("chat_user_lists").child(k).child(canon(peer))
                         .setValue(hashMapOf("peer" to canon(peer), "lastMsg" to text, "time" to now))
                 }
@@ -297,7 +297,7 @@ object Store {
         val rt = rtdb()
         val merged = HashMap<String, ChatRow>()
         val publish = { onData(merged.values.sortedByDescending { it.lastTs }) }
-        for (k in listOf(normalize(me), canon(me))) {
+        for (k in listOf(canon(me))) {
             rt.child("chat_user_lists").child(k)
                 .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
                     override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
@@ -324,13 +324,13 @@ object Store {
 
     /** الحضور: online في chat_users مع onDisconnect يرجّعه false لو التطبيق اتقفل. */
     fun presence(me: String, online: Boolean) {
-        val ref = rtdb().child("chat_users").child(normalize(me))
+        val ref = rtdb().child("chat_users").child(canon(me))
         ref.child("online").setValue(online)
         if (online) ref.child("online").onDisconnect().setValue(false)
     }
 
     fun watchPeerOnline(peer: String, onData: (Boolean) -> Unit) {
-        rtdb().child("chat_users").child(normalize(peer)).child("online")
+        rtdb().child("chat_users").child(canon(peer)).child("online")
             .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
                 override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
                     onData(s.getValue(Boolean::class.java) ?: false)
@@ -340,7 +340,7 @@ object Store {
     }
 
     fun isBlocked(me: String, peer: String, onData: (Boolean) -> Unit) {
-        rtdb().child("chat_blocks").child(normalize(me)).child(canon(peer))
+        rtdb().child("chat_blocks").child(canon(me)).child(canon(peer))
             .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
                 override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
                     onData(s.getValue(Boolean::class.java) ?: false)
@@ -350,7 +350,7 @@ object Store {
     }
 
     fun toggleBlock(me: String, peer: String, onData: (Boolean) -> Unit) {
-        val ref = rtdb().child("chat_blocks").child(normalize(me)).child(canon(peer))
+        val ref = rtdb().child("chat_blocks").child(canon(me)).child(canon(peer))
         ref.get().addOnSuccessListener { s ->
             val now = s.getValue(Boolean::class.java) ?: false
             ref.setValue(!now)
