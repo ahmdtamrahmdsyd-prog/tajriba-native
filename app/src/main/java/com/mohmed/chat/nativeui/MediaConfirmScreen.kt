@@ -64,7 +64,14 @@ object MediaConfirmScreen {
             strokeColor = CARD_STROKE, strokeWidthPx = NativeStyle.dp(ctx, 1f),
             glowColor = 0xB3000000.toInt(), glowDy = NativeStyle.dp(ctx, 20f),
             glowBlur = NativeStyle.dp(ctx, 56f), glowSpread = 0f)
-        root.addView(card, box(ctx, 342f, cardH, 24f, cardY, card))
+        // كارت في نص الشاشه بدل إزاحه 24dp لليسار: كان بيطلع بره الشاشه على الأجهزه الضيقه
+        card.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        val dm = ctx.resources.displayMetrics
+        val cardW = minOf(NativeStyle.dpi(ctx, 342f), dm.widthPixels - NativeStyle.dpi(ctx, 32f))
+        val cardLp = FrameLayout.LayoutParams(cardW, cardH)
+        cardLp.leftMargin = (dm.widthPixels - cardW) / 2
+        cardLp.topMargin = cardY
+        root.addView(card, cardLp)
 
         // العنوان + إغلاق
         val title = NativeStyle.text(ctx, m.title, 14f, WHITE, 900)
