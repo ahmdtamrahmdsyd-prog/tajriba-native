@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -18,17 +19,20 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * تحديث التطبيق من جوه نفسه: بنسأل آخر إصدار على جيت هب، ولو فيه أحدث بنعرض دايالوج بشكل
- * التطبيق، بينزّل الـAPK في الكاش بشريط تقدم، وبيفتح مثبّت النظام. الفحص في الخلفيه ومش بيوقف التطبيق.
+ * تحديث التطبيق من جوه نفسه، وبوابه إجباريه لما يبقى فيه إصدار أحدث:
+ * بنسأل جيت هب بهدوء، ولو مفيش نت أو مفيش إصدار أحدث بنسيب المستخدم يكمل عادي.
+ * ولو فيه أحدث فعلاً بنعرض شاشه كامله بشكل التطبيق فيها زر تحديث واحد، بتنزّل الـAPK
+ * وتفتح مثبّت النظام (شاشة التثبيت دي حاجه أندرويد نفسه، مش التطبيق).
  */
 object Update {
 
     private const val REPO = "ahmdtamrahmdsyd-prog/tajriba-native"
     private const val PREF = "update_pref"
-    private const val SKIP = "skipped_version"
+    private const val DONE_TAG = "downloaded_tag"
     const val APK_NAME = "update.apk"
 
     private var busy = false
+    private var gateShown = false
 
     private fun installedAt(ctx: Activity): Long = try {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
@@ -36,7 +40,6 @@ object Update {
         0L
     }
 
-    /** وقت نشر الإصدار على جيت هب: بنقارنه بوقت آخر تحديث للتطبيق، فمش محتاجين رقم نسخه في البيلد. */
     private fun publishedAt(iso: String): Long = try {
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US)
         fmt.parse(iso.replace("Z", "+0000"))?.time ?: 0L
@@ -44,107 +47,116 @@ object Update {
         0L
     }
 
-    fun checkQuietly(ctx: Activity) {
-        if (busy) return
+    /** بيرجّع (رابط التحميل، وقت النشر) أو null لو الفحص نفسه فشل. */
+    private fun fetch(): Pair<String, String>? {
+        return try {
+            val c = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
+            c.connectTimeout = 6000
+            c.readTimeout = 6000
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            val body = c.inputStream.bufferedReader().readText()
+            c.disconnect()
+            val url = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.apk)\"").find(body)?.groupValues?.get(1).orEmpty()
+            val pub = Regex("\"published_at\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1).orEmpty()
+            if (url.isBlank() || pub.isBlank()) null else Pair(url, pub)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * بيتنادى من قايمة المحادثات. فحص فاشل = يعدّي عادي.
+     * إصدار أحدث مؤكد = شاشه تحديث إجباريه لحد ما يثبّت.
+     */
+    fun gate(ctx: Activity) {
+        if (busy || gateShown) return
+        if (runCatching { CallAudio.isActive() }.getOrDefault(false)) return
         busy = true
         Thread {
-            var tag = ""
-            var url = ""
-            var pub = ""
-            try {
-                val c = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
-                c.connectTimeout = 6000
-                c.readTimeout = 6000
-                c.setRequestProperty("Accept", "application/vnd.github+json")
-                val body = c.inputStream.bufferedReader().readText()
-                c.disconnect()
-                tag = Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1).orEmpty()
-                url = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.apk)\"").find(body)?.groupValues?.get(1).orEmpty()
-                pub = Regex("\"published_at\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1).orEmpty()
-            } catch (e: Exception) {
-                busy = false
-                return@Thread
-            }
-            val num = tag.removePrefix("native-").toIntOrNull() ?: 0
-            val skipped = ctx.getSharedPreferences(PREF, 0).getInt(SKIP, 0)
-            val pubMs = publishedAt(pub)
-            // أحدث لو اتنشر بعد آخر تحديث للتطبيق على الجهاز، ومش نسخه اتخطّت قبل كده
-            val newer = num > 0 && num > skipped && url.isNotBlank() &&
-                pubMs > 0L && pubMs > installedAt(ctx) + 120000L
+            val info = fetch()
             busy = false
-            if (!newer) return@Thread
-            ctx.runOnUiThread { runCatching { ask(ctx, num, url) } }
+            if (info == null) return@Thread
+            val pubMs = publishedAt(info.second)
+            if (pubMs <= 0L || pubMs <= installedAt(ctx) + 120000L) return@Thread
+            ctx.runOnUiThread { runCatching { showGate(ctx, info.first) } }
         }.start()
     }
 
-    private fun ask(ctx: Activity, num: Int, url: String) {
-        if (ctx.isFinishing) return
+    private fun showGate(ctx: Activity, url: String) {
+        if (gateShown || ctx.isFinishing) return
+        gateShown = true
         val d = android.app.Dialog(ctx)
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val card = LinearLayout(ctx)
-        card.orientation = LinearLayout.VERTICAL
-        card.gravity = Gravity.CENTER_HORIZONTAL
-        card.setPadding(
-            NativeStyle.dpi(ctx, 22f), NativeStyle.dpi(ctx, 22f),
-            NativeStyle.dpi(ctx, 22f), NativeStyle.dpi(ctx, 18f)
+        d.setCancelable(false)
+        val root = FrameLayout(ctx)
+        root.background = NativeStyle.DiagGradient(
+            intArrayOf(0xFF2A0F55.toInt(), 0xFF120A1F.toInt(), 0xFF0B0614.toInt()), 0f
         )
-        card.background = NativeStyle.Box(
-            ctx, NativeStyle.dp(ctx, 22f),
-            fillTop = 0xFF1A1030.toInt(), fillBottom = 0xFF120C1F.toInt(),
-            strokeColor = 0x44A78BFA.toInt()
+        val col = LinearLayout(ctx)
+        col.orientation = LinearLayout.VERTICAL
+        col.gravity = Gravity.CENTER_HORIZONTAL
+        col.setPadding(
+            NativeStyle.dpi(ctx, 28f), 0,
+            NativeStyle.dpi(ctx, 28f), 0
         )
-        val title = NativeStyle.text(ctx, "تحديث جديد متاح", 18f, 0xFFFFFFFF.toInt(), 900)
+        root.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        val icon = android.widget.ImageView(ctx)
+        runCatching { icon.setImageResource(R.drawable.app_icon) }
+        icon.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        col.addView(icon, LinearLayout.LayoutParams(NativeStyle.dpi(ctx, 84f), NativeStyle.dpi(ctx, 84f)))
+
+        val title = NativeStyle.text(ctx, "التطبيق محتاج تحديث", 20f, 0xFFFFFFFF.toInt(), 900)
         title.gravity = Gravity.CENTER
-        card.addView(title, LinearLayout.LayoutParams(-1, -2))
+        val tLp = LinearLayout.LayoutParams(-1, -2)
+        tLp.topMargin = NativeStyle.dpi(ctx, 18f)
+        col.addView(title, tLp)
+
         val sub = NativeStyle.text(
             ctx,
-            "فيه نسخة أحدث من التطبيق. التنزيل بيتم من جوه التطبيق، مش محتاج تفتح أي لينك.",
+            "فيه نسخة أحدث لازم تثبتها عشان تكمّل. التنزيل من جوه التطبيق، وبعدها شاشة التثبيت بتاعة أندرويد.",
             12.5f, 0xFFA9A3C2.toInt(), 600
         )
         sub.gravity = Gravity.CENTER
-        sub.setLineSpacing(0f, 1.6f)
+        sub.setLineSpacing(0f, 1.7f)
         val sLp = LinearLayout.LayoutParams(-1, -2)
         sLp.topMargin = NativeStyle.dpi(ctx, 10f)
-        card.addView(sub, sLp)
+        col.addView(sub, sLp)
+
         val bar = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal)
         bar.max = 100
         bar.progress = 0
         bar.visibility = View.GONE
         val bLp = LinearLayout.LayoutParams(-1, NativeStyle.dpi(ctx, 6f))
-        bLp.topMargin = NativeStyle.dpi(ctx, 16f)
-        card.addView(bar, bLp)
+        bLp.topMargin = NativeStyle.dpi(ctx, 20f)
+        col.addView(bar, bLp)
+
         val err = NativeStyle.text(ctx, "", 12f, 0xFFF87171.toInt(), 700)
         err.gravity = Gravity.CENTER
         err.visibility = View.GONE
         val eLp = LinearLayout.LayoutParams(-1, -2)
-        eLp.topMargin = NativeStyle.dpi(ctx, 10f)
-        card.addView(err, eLp)
+        eLp.topMargin = NativeStyle.dpi(ctx, 12f)
+        col.addView(err, eLp)
+
         val go = NativeStyle.text(ctx, "تحديث", 14f, 0xFFFFFFFF.toInt(), 900)
         go.gravity = Gravity.CENTER
         go.background = NativeStyle.DiagGradient(
             intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(ctx, 16f)
         )
-        val gLp = LinearLayout.LayoutParams(-1, NativeStyle.dpi(ctx, 52f))
-        gLp.topMargin = NativeStyle.dpi(ctx, 18f)
-        card.addView(go, gLp)
-        val later = NativeStyle.text(ctx, "مش دلوقتي", 13f, 0xFFA9A3C2.toInt(), 700)
-        later.gravity = Gravity.CENTER
-        val lLp = LinearLayout.LayoutParams(-1, NativeStyle.dpi(ctx, 44f))
-        lLp.topMargin = NativeStyle.dpi(ctx, 4f)
-        card.addView(later, lLp)
-        d.setContentView(card)
-        d.setCancelable(true)
-        go.setOnClickListener { download(ctx, url, bar, err, go, d) }
-        later.setOnClickListener {
-            ctx.getSharedPreferences(PREF, 0).edit().putInt(SKIP, num).apply()
-            d.dismiss()
-        }
+        val gLp = LinearLayout.LayoutParams(NativeStyle.dpi(ctx, 220f), NativeStyle.dpi(ctx, 52f))
+        gLp.topMargin = NativeStyle.dpi(ctx, 20f)
+        col.addView(go, gLp)
+
+        go.setOnClickListener { startDownload(ctx, url, bar, err, go, d) }
+
+        d.setContentView(root)
+        d.setOnKeyListener { _, keyCode, _ -> keyCode == android.view.KeyEvent.KEYCODE_BACK }
         d.show()
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        d.window?.setLayout(NativeStyle.dpi(ctx, 300f), ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
-    private fun download(
+    private fun startDownload(
         ctx: Activity, url: String, bar: ProgressBar,
         err: TextView, go: TextView, d: android.app.Dialog
     ) {
@@ -155,6 +167,7 @@ object Update {
         err.visibility = View.GONE
         Thread {
             val out = File(ctx.cacheDir, APK_NAME)
+            var ok = false
             try {
                 val c = URL(url).openConnection() as HttpURLConnection
                 c.connectTimeout = 15000
@@ -182,8 +195,19 @@ object Update {
                     }
                 }
                 c.disconnect()
-                ctx.runOnUiThread { install(ctx, out, d, err, go) }
+                ok = out.length() > 1024L * 1024L
             } catch (e: Exception) {
+                ok = false
+            }
+            if (ok) {
+                ctx.runOnUiThread {
+                    runCatching {
+                        d.dismiss()
+                        install(ctx, out)
+                    }
+                }
+            } else {
+                runCatching { out.delete() }
                 ctx.runOnUiThread {
                     bar.visibility = View.GONE
                     err.visibility = View.VISIBLE
@@ -195,29 +219,18 @@ object Update {
         }.start()
     }
 
-    private fun install(ctx: Activity, apk: File, d: android.app.Dialog, err: TextView, go: TextView) {
-        try {
-            if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-                d.dismiss()
-                runCatching {
-                    ctx.startActivity(
-                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
-                    )
-                }
-                return
+    private fun install(ctx: Activity, apk: File) {
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+            runCatching {
+                ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)))
             }
-            val uri = Uri.parse("content://" + ctx.packageName + ".updates/" + APK_NAME)
-            val i = Intent(Intent.ACTION_VIEW)
-            i.setDataAndType(uri, "application/vnd.android.package-archive")
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            d.dismiss()
-            ctx.startActivity(i)
-        } catch (e: Exception) {
-            err.visibility = View.VISIBLE
-            err.text = "مش قادر أفتح المثبّت. جرّب تاني."
-            go.isEnabled = true
-            go.text = "تحديث"
+            return
         }
+        val uri = Uri.parse("content://" + ctx.packageName + ".updates/" + APK_NAME)
+        val i = Intent(Intent.ACTION_VIEW)
+        i.setDataAndType(uri, "application/vnd.android.package-archive")
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
     }
 }
 
