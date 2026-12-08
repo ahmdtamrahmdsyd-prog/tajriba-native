@@ -50,7 +50,7 @@ object Store {
     private fun arabicError(e: Throwable): String {
         if (e is FirebaseAuthException) {
             return when (e.errorCode) {
-                "ERROR_EMAIL_ALREADY_IN_USE" -> "الاسم ده محجوز، جرّب اسم تاني"
+                "ERROR_EMAIL_ALREADY_IN_USE" -> "الاسم ده مستخدم بالفعل، جرّب اسم تاني"
                 "ERROR_INVALID_CREDENTIALS", "ERROR_INVALID_CREDENTIAL", "ERROR_WRONG_PASSWORD" -> "الاسم أو كلمة المرور غلط"
                 "ERROR_USER_NOT_FOUND" -> "مفيش حساب بالاسم ده"
                 "ERROR_WEAK_PASSWORD" -> "كلمة المرور ضعيفة، ٦ حروف على الأقل"
@@ -98,7 +98,7 @@ object Store {
         db.collection("usernames").document(key).get()
             .addOnSuccessListener { snap ->
                 if (snap.exists()) {
-                    onDone("الاسم ده محجوز، جرّب اسم تاني")
+                    onDone("الاسم ده مستخدم بالفعل، جرّب اسم تاني")
                     return@addOnSuccessListener
                 }
                 auth.createUserWithEmailAndPassword(emailFor(key), password)
