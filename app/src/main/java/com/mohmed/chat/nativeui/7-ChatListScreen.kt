@@ -62,6 +62,7 @@ object ChatListScreen {
         val storyPeersPhoto: android.graphics.Bitmap? = null,
         val searchHint: String = "ابحث باسم المستخدم (مثال: user@)...",
         val rows: List<Row> = emptyList(),
+        val meAvatar: android.graphics.Bitmap? = null,
         val emptyText: String = ""
     )
 
@@ -109,13 +110,23 @@ object ChatListScreen {
         col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 75f)))
 
         // أفاتار حسابي 46×46 — box-shadow:0 8px 20px rgba(37,99,235,.35) + border:1px rgba(147,197,253,.35)
-        val av = s.text(ctx, m.meInitial, 16f, 0xFFFFFFFF.toInt(), 900)
-        av.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
-            glowColor = 0x592563EB, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
-        )
         val avFrame = FrameLayout(ctx)
-        avFrame.addView(av, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val meAv = m.meAvatar
+        if (meAv != null) {
+            // زي الويب: صورة الحساب لو موجوده، والحرف بس لما مفيش صوره
+            avFrame.addView(
+                LoginScreen.RoundLogoView(ctx, meAv, s.dp(ctx, 16f)),
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+        } else {
+            val av = s.text(ctx, m.meInitial, 16f, 0xFFFFFFFF.toInt(), 900)
+            av.gravity = Gravity.CENTER
+            av.background = NativeStyle.DiagGradient(
+                intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
+                glowColor = 0x592563EB, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
+            )
+            avFrame.addView(av, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         avFrame.background = NativeStyle.Box(
             ctx, s.dp(ctx, 16f), strokeColor = 0x5993C5FD, strokeWidthPx = s.dp(ctx, 1f)
         )
@@ -374,12 +385,15 @@ object ChatListScreen {
         // الأفاتار على اليمين (RTL): بنضيفه الأول في تخطيط LTR ونظبط الأوزان
         val av = FrameLayout(ctx)
         av.background = NativeStyle.Box(ctx, s.dp(ctx, 16f), fillSolid = 0xFF7C3AED.toInt(), strokeColor = ROW_AV_LINE)
-        val avBitmap = r.avatar ?: runCatching {
-            android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.app_icon)
-        }.getOrNull()
+        val avBitmap = r.avatar
         if (avBitmap != null) {
             val iv = LoginScreen.RoundLogoView(ctx, avBitmap, s.dp(ctx, 16f))
             av.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        } else {
+            // مفيش صوره: الحرف الأول زي الويب، مش أيقونة التطبيق
+            val ini = s.text(ctx, (r.name.replace("@", "").firstOrNull() ?: 'U').toString().uppercase(), 15f, 0xFFFFFFFF.toInt(), 900)
+            ini.gravity = Gravity.CENTER
+            av.addView(ini, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f))
         avLp2.marginEnd = s.dpi(ctx, 14f)
@@ -438,3 +452,4 @@ object ChatListScreen {
         return card
     }
 }
+
