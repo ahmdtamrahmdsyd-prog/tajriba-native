@@ -264,7 +264,12 @@ object ChatScreen {
         msgs.setPadding(dp(ctx, 12f), dp(ctx, 14f), dp(ctx, 12f), dp(ctx, 16f))
         msgs.clipChildren = false
         msgs.clipToPadding = false
-        col.addView(msgs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // الرسايل جوه سكرول حقيقي واخد باقي الشاشه بين الهيدر وصندوق الكتابه
+        val scroller = android.widget.ScrollView(ctx)
+        scroller.isFillViewport = true
+        scroller.isVerticalScrollBarEnabled = false
+        scroller.addView(msgs, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        col.addView(scroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         if (m.dayLabel.isNotEmpty()) {
             val sepRow = LinearLayout(ctx)
@@ -358,6 +363,8 @@ object ChatScreen {
         aLp.marginStart = dp(ctx, 9f)
         comp.addView(att, aLp)
 
+        // أول ما تفتح وكل ما تتبعت رساله: انزل على آخر رساله
+        scroller.post { scroller.fullScroll(android.view.View.FOCUS_DOWN) }
         return root
     }
 
