@@ -211,7 +211,7 @@ class MsgService : FirebaseMessagingService() {
             for (h in hist) st.addMessage(h)
             b.setStyle(st)
             b.setGroup("chats")
-            val reply = android.app.RemoteInput.Builder("reply_text").setLabel("اكتب رد…").build()
+            val reply = androidx.core.app.RemoteInput.Builder("reply_text").setLabel("اكتب رد…").build()
             val ri = Intent(this, ReplyReceiver::class.java).apply {
                 putExtra("chat_id", chatId)
                 putExtra("peer_name", fromName)
