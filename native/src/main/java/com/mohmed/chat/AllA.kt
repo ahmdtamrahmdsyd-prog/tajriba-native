@@ -490,6 +490,8 @@ class SplashActivity : Activity() {
         }
         // التحميل بيمشي في الخلفيه والسبلاش ظاهر
         runCatching { Auth.watch() }
+        // فحص التحديث بهدوء في الخلفيه: مش بيوقف السبلاش ولا بيزعج لو مفيش جديد
+        runCatching { Update.checkQuietly(this) }
 
         val root = FrameLayout(this)
         root.background = NativeStyle.DiagGradient(
