@@ -58,8 +58,15 @@ class NativeLoginActivity : Activity() {
         show("", "")
     }
 
+    /** أيقونة التطبيق نفسها (أدابتيف أو عادية) بترسم في صورة للوجو. */
     private fun logo(): Bitmap? = try {
-        (packageManager.getApplicationIcon(packageName) as? BitmapDrawable)?.bitmap
+        val d = packageManager.getApplicationIcon(packageName)
+        val size = NativeStyle.dpi(this, 192f)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        d.setBounds(0, 0, size, size)
+        d.draw(c)
+        bmp
     } catch (e: Exception) {
         null
     }
