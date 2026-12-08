@@ -310,7 +310,7 @@ object ChatScreen {
             val notice = NativeStyle.text(ctx, m.blockedNotice, 11.5f, 0xFFFCA5A5.toInt(), 700)
             notice.gravity = Gravity.CENTER
             notice.background = NativeStyle.Box(ctx, 0f, fillSolid = 0xFF2A1216.toInt(),
-                strokeColor = 0x66F87171, strokeWidthPx = dp(ctx, 1f))
+                strokeColor = 0x66F87171, strokeWidthPx = NativeStyle.dp(ctx, 1f))
             col.addView(notice, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 58f)))
         }
 
@@ -428,7 +428,6 @@ object ChatScreen {
             // العربي بيتشكّل ويتقري من اليمين: اتجاه فقره RTL ومحاذاه يمين،
             // ومن غير قطع كلمات ولا هيفن ولا ضغط سطور (ده اللي كان بيلخبط الوقف والمسافات)
             txt.gravity = Gravity.RIGHT or Gravity.TOP
-            txt.textAlignment = View.TEXT_ALIGNMENT_RIGHT
             txt.textDirection = View.TEXT_DIRECTION_RTL
             txt.breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
             txt.hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE

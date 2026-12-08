@@ -386,11 +386,11 @@ object ChatListScreen {
             val rv = rowView(ctx, row)
             rv.setOnClickListener { h.onRow(i) }
             rv.setOnLongClickListener {
-                android.app.AlertDialog.Builder(ctx)
-                    .setMessage("حذف المحادثة من القائمة؟")
-                    .setPositiveButton("حذف") { _, _ -> h.onDelete(row.peer) }
-                    .setNegativeButton("إلغاء", null)
-                    .show()
+                Confirm.ask(
+                    ctx, "حذف المحادثة",
+                    "هتتشال من قايمتك انت بس، والرسايل بتفضل زي ما هي.",
+                    "حذف", true
+                ) { h.onDelete(row.peer) }
                 true
             }
             list.addView(rv, lp)

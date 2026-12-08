@@ -355,3 +355,83 @@ object NativeStyle {
         Box(ctx, radius, top, bottom, null, stroke)
 }
 
+
+
+/** كونفرم واحد لكل التطبيق: كارت غامق بنفس الخط والزوايا، أساسي بنفسجي، والحذف أحمر. */
+object Confirm {
+
+    fun ask(
+        ctx: Context,
+        title: String,
+        message: String,
+        confirmLabel: String,
+        destructive: Boolean = false,
+        onConfirm: () -> Unit
+    ) {
+        val d = android.app.Dialog(ctx)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card = android.widget.LinearLayout(ctx)
+        card.orientation = android.widget.LinearLayout.VERTICAL
+        card.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+        card.setPadding(
+            NativeStyle.dpi(ctx, 18f), NativeStyle.dpi(ctx, 18f),
+            NativeStyle.dpi(ctx, 18f), NativeStyle.dpi(ctx, 16f)
+        )
+        card.background = NativeStyle.Box(
+            ctx, NativeStyle.dp(ctx, 20f),
+            fillTop = 0xFF141A26.toInt(), fillBottom = 0xFF0B1018.toInt(),
+            strokeColor = 0x33FFFFFF, strokeWidthPx = NativeStyle.dp(ctx, 1f)
+        )
+
+        val t = NativeStyle.text(ctx, title, 14f, 0xFFFFFFFF.toInt(), 900)
+        t.gravity = android.view.Gravity.RIGHT
+        card.addView(t, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val m = NativeStyle.text(ctx, message, 12f, 0xFF94A3B8.toInt(), 600)
+        m.gravity = android.view.Gravity.RIGHT
+        m.setLineSpacing(0f, 1.6f)
+        val mLp = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        mLp.topMargin = NativeStyle.dpi(ctx, 8f)
+        card.addView(m, mLp)
+
+        val yes = NativeStyle.text(ctx, confirmLabel, 12f, 0xFFFFFFFF.toInt(), 800)
+        yes.gravity = android.view.Gravity.CENTER
+        yes.background = if (destructive) {
+            NativeStyle.Box(
+                ctx, NativeStyle.dp(ctx, 14f), fillSolid = 0xFFB91C1C.toInt(),
+                strokeColor = 0x66F87171, strokeWidthPx = NativeStyle.dp(ctx, 1f),
+                glowColor = 0x4DDC2626, glowDy = NativeStyle.dp(ctx, 8f),
+                glowBlur = NativeStyle.dp(ctx, 20f), glowSpread = 0f
+            )
+        } else {
+            NativeStyle.DiagGradient(
+                intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 14f)
+            )
+        }
+        val yLp = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NativeStyle.dpi(ctx, 46f))
+        yLp.topMargin = NativeStyle.dpi(ctx, 16f)
+        card.addView(yes, yLp)
+
+        val no = NativeStyle.text(ctx, "إلغاء", 12f, 0xFF94A3B8.toInt(), 800)
+        no.gravity = android.view.Gravity.CENTER
+        no.background = NativeStyle.Box(
+            ctx, NativeStyle.dp(ctx, 14f), fillSolid = 0xFF0F172A.toInt(),
+            strokeColor = 0x33FFFFFF, strokeWidthPx = NativeStyle.dp(ctx, 1f)
+        )
+        val nLp = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NativeStyle.dpi(ctx, 46f))
+        nLp.topMargin = NativeStyle.dpi(ctx, 8f)
+        card.addView(no, nLp)
+
+        d.setContentView(card)
+        val w = ctx.resources.displayMetrics.widthPixels
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        d.window?.setLayout((w * 0.86f).toInt(), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        yes.setOnClickListener { d.dismiss(); onConfirm() }
+        no.setOnClickListener { d.dismiss() }
+        d.show()
+    }
+}
