@@ -87,11 +87,13 @@ class IncomingCallActivity : Activity() {
 
     private var ringtone: android.media.Ringtone? = null
     private var callId: String = ""
+    private var callerName: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         callId = intent.getStringExtra("call_id").orEmpty()
-        val caller = intent.getStringExtra("caller_name").orEmpty().ifBlank { "مستخدم" }
+        callerName = intent.getStringExtra("caller_name").orEmpty().ifBlank { "مستخدم" }
+        val caller = callerName
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -176,11 +178,19 @@ class IncomingCallActivity : Activity() {
 
     private fun finishCall(state: String) {
         try { ringtone?.stop() } catch (e: Exception) { }
-        if (callId.isNotBlank()) {
-            Store.db.collection("calls").document(callId).update("state", state)
-        }
         if (state == "accepted") {
-            Toast.makeText(this, "الصوت في المكالمة لسه مش متاح في النسخة دي", Toast.LENGTH_LONG).show()
+            // نفتح شاشة المكالمه، وهي اللي بتقرا الـoffer وتبعت الـanswer وبتشغّل الصوت
+            startActivity(Intent(this, CallActivity::class.java).apply {
+                putExtra("call_id", callId)
+                putExtra("peer_name", callerName)
+                putExtra("incoming", true)
+            })
+        } else if (callId.isNotBlank()) {
+            runCatching {
+                com.google.firebase.database.FirebaseDatabase
+                    .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+                    .getReference("calls").child(callId).child("state").setValue(state)
+            }
         }
         finish()
     }
