@@ -73,7 +73,8 @@ object ChatScreen {
         val groupStart: Boolean = true,
         val seen: Boolean = false,
         val mediaType: String? = null,
-        val media: String? = null
+        val media: String? = null,
+        val dur: Int = 0
     )
 
     data class Model(
@@ -392,9 +393,15 @@ object ChatScreen {
 
         // صوره أو فيديو: الويب بيعرض الصوره جوّه الفقاعه (img داخل .bub) مش كمستند.
         val media = m.media.orEmpty()
+        val isVoice = media.isNotBlank() && m.mediaType == "audio"
         val isImg = media.isNotBlank() && (m.mediaType == null || m.mediaType == "image")
         val isVid = media.isNotBlank() && m.mediaType == "video"
-        if (isImg) {
+        if (isVoice) {
+            val v = ChatMedia.voiceView(ctx, media, m.dur, m.me)
+            val vLp = LinearLayout.LayoutParams(dp(ctx, 198f), dp(ctx, 38f))
+            vLp.bottomMargin = dp(ctx, 2f)
+            bub.addView(v, vLp)
+        } else if (isImg) {
             val holder = ChatMedia.bubbleView(ctx, media, dp(ctx, 240f), dp(ctx, 320f))
             holder.setOnClickListener { ChatMedia.open(ctx, media) }
             val hLp = LinearLayout.LayoutParams(dp(ctx, 240f), dp(ctx, 172f))
