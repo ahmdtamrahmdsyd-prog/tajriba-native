@@ -114,7 +114,7 @@ class IncomingCallActivity : Activity() {
         av.setTextColor(Color.WHITE)
         av.gravity = Gravity.CENTER
         av.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF6D28D9.toInt()), NativeStyle.dp(this, 32f)
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(this, 32f)
         )
         root.addView(av, LinearLayout.LayoutParams(NativeStyle.dpi(this, 112f), NativeStyle.dpi(this, 112f)))
 
