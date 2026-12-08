@@ -295,17 +295,44 @@ class ChatRoomActivity : Activity() {
     private var alive = true
     private var chatId: String = ""
     private var peerName: String = ""
+    private var peerUid: String = ""
+    private var peerAvatar: android.graphics.Bitmap? = null
+    private var peerVerified: Boolean = false
+    private var peerLoaded = false
     private var msgs: List<Map<String, Any?>> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         chatId = intent.getStringExtra("chat_id").orEmpty()
         peerName = intent.getStringExtra("peer_name").orEmpty().ifBlank { "المستخدم" }
+        peerUid = intent.getStringExtra("peer_uid").orEmpty()
         if (Store.uid() == null || chatId.isBlank()) { finish(); return }
         content = FrameLayout(this)
         content.background = ChatPatternBg()
         setContentView(content)
         Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
+        loadPeerCard()
+    }
+
+    /** صورة وتوثيق الطرف التاني من chat_users/<username> زي الويب. */
+    private fun loadPeerCard() {
+        if (peerLoaded || peerUid.isBlank()) return
+        peerLoaded = true
+        Store.db.collection("users").document(peerUid).get()
+            .addOnSuccessListener { doc ->
+                val uname = doc.getString("username")
+                if (uname.isNullOrBlank()) return@addOnSuccessListener
+                com.google.firebase.database.FirebaseDatabase.getInstance()
+                    .getReference("chat_users").child(uname)
+                    .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
+                        override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                            peerAvatar = decodeAvatarB64(s.child("avatar").getValue(String::class.java))
+                            peerVerified = s.child("verified").getValue(Boolean::class.java) ?: false
+                            if (alive) render()
+                        }
+                        override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+                    })
+            }
     }
 
     override fun onDestroy() { alive = false; super.onDestroy() }
@@ -319,7 +346,15 @@ class ChatRoomActivity : Activity() {
             if (text.isBlank()) return@mapNotNull null
             ChatScreen.Msg(text = text, time = clockTime((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == myUid)
         }
-        val model = ChatScreen.Model(peerName = peerName, status = "متصل الآن", online = true, msgs = list)
+        val model = ChatScreen.Model(
+            peerName = peerName,
+            status = "متصل الآن",
+            online = true,
+            verified = peerVerified,
+            avatar = peerAvatar,
+            initial = (peerName.removePrefix("@").firstOrNull() ?: 'U').uppercase(),
+            msgs = list
+        )
         val root = ChatScreen.build(this, model)
         content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.findText(ChatScreen.ICON_BACK)?.setOnClickListener { finish() }
@@ -572,6 +607,16 @@ class AdminActivity : Activity() {
         listener?.remove()
         super.onDestroy()
     }
+}
+
+/** فك صورة الأفاتار (base64 من الريال تايم) إلى Bitmap. */
+fun decodeAvatarB64(raw: String?): android.graphics.Bitmap? {
+    if (raw.isNullOrBlank()) return null
+    return try {
+        val b64 = if (raw.contains(",")) raw.substringAfter(",") else raw
+        val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    } catch (e: Exception) { null }
 }
 
 /** خلفية المحادثة: تدرج بنفسجي داكن + نمط نقطي خفيف زي واتساب، البابلز تفضل مقروءة. */
