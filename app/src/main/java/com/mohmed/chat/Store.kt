@@ -219,9 +219,12 @@ object Store {
         )
         rt.child("chat_messages").child(chatId).child("msgs").push().setValue(msg)
             .addOnSuccessListener {
-                for (k in listOf(canon(me))) {
-                    rt.child("chat_user_lists").child(k).child(canon(peer))
-                        .setValue(hashMapOf("peer" to canon(peer), "lastMsg" to text, "time" to now))
+                // زي الويب بالحرف: القايمه بتتكتب للطرفين، فأول رساله بتعمل صف عند المستقبِل فوراً
+                val a = canon(me)
+                val b = canon(peer)
+                for (pr in arrayOf(a to b, b to a)) {
+                    rt.child("chat_user_lists").child(pr.first).child(pr.second)
+                        .setValue(hashMapOf("peer" to pr.second, "lastMsg" to text, "time" to now))
                 }
                 notifyPeer(peer, text, chatId)
                 onDone(null)
@@ -296,6 +299,36 @@ object Store {
     /** اسمي اللي بيتبعت في الإشعارات */
     @Volatile
     var meName: String = ""
+
+    /** يقرا chat_users/<name> بالاسم زي ما هو، ولو مش موجود يجرّب الحروف الصغيره (مفاتيح الريال تايم حساسه للحاله). */
+    fun readChatUser(name: String, onResult: (String?, Boolean) -> Unit) {
+        val rt = com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+        val exact = if (name.startsWith("@")) name else "@" + name
+        val lower = canon(name)
+        var fellBack = false
+        fun read(key: String) {
+            rt.getReference("chat_users").child(key)
+                .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
+                    override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                        if (s.exists()) {
+                            onResult(
+                                s.child("avatar").getValue(String::class.java),
+                                s.child("verified").getValue(Boolean::class.java) ?: false
+                            )
+                        } else if (!fellBack && lower != key) {
+                            fellBack = true
+                            read(lower)
+                        } else {
+                            onResult(null, false)
+                        }
+                    }
+                    override fun onCancelled(e: com.google.firebase.database.DatabaseError) {
+                        if (!fellBack && lower != key) { fellBack = true; read(lower) } else onResult(null, false)
+                    }
+                })
+        }
+        read(exact)
+    }
 
     fun listenMessages(chatId: String, onData: (List<Map<String, Any?>>) -> Unit) {
         rtdb().child("chat_messages").child(chatId).child("msgs")
@@ -539,4 +572,5 @@ object Store {
         return v
     }
 }
+
 
