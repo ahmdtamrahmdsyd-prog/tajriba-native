@@ -59,7 +59,10 @@ object NewChatScreen {
             strokeColor = CARD_STROKE, strokeWidthPx = NativeStyle.dp(ctx, 1f),
             glowColor = 0x99000000.toInt(), glowDy = NativeStyle.dp(ctx, 24f),
             glowBlur = NativeStyle.dp(ctx, 60f), glowSpread = 0f)
-        root.addView(card, box(ctx, 342f, 232f, 24f, 306f, card))
+        val ncLp = box(ctx, 342f, 232f, 24f, 306f, card)
+        val ncMax = ctx.resources.displayMetrics.widthPixels - (24 * ctx.resources.displayMetrics.density).toInt()
+        if (ncLp.width > ncMax) ncLp.width = ncMax
+        root.addView(card, ncLp)
 
         // زر الإغلاق (شمال الكارت)
         val close = NativeStyle.iconView(ctx, ICON_XMARK, 15f, MUTED)
