@@ -91,6 +91,7 @@ class NativeLoginActivity : Activity() {
         }
         val done: (String?) -> Unit = { err ->
             if (err == null) {
+                Notify.register(this)
                 startActivity(Intent(this, ChatListActivity::class.java))
                 finish()
             } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
@@ -117,6 +118,7 @@ class ChatListActivity : Activity() {
         content = FrameLayout(this)
         content.setBackgroundColor(0xFF030712.toInt())
         setContentView(content)
+        Notify.register(this)
         Flags.load(this) { if (alive) render() }
         Store.myProfile { row -> if (alive) { me = row; render() } }
         Store.listenChats(Store.uid() ?: "") { list -> if (alive) { chats = list; render() } }
