@@ -126,7 +126,9 @@ object LoginScreen {
         formLp.topMargin = s.dpi(ctx, 18f)
         card.addView(form, formLp)
 
+        form.addView(fieldLabel(ctx, "اسم المستخدم"))
         form.addView(field(ctx, t.userHint, "\u0040", false))
+        form.addView(fieldLabel(ctx, "كلمة المرور"))
         val f2 = field(ctx, t.passHint, "\uF023", true)
         val f2Lp = (f2.layoutParams as LinearLayout.LayoutParams).apply { topMargin = s.dpi(ctx, 12f) }
         form.addView(f2, f2Lp)
@@ -138,18 +140,39 @@ object LoginScreen {
             floatArrayOf(0f, 0.62f, 1f),
             glowColor = 0xFF8B5CF6.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 36f), glowSpread = -s.dp(ctx, 16f)
         )
-        val subLpBtn = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 52f))
+        val subLpBtn = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 56f))
         subLpBtn.topMargin = s.dpi(ctx, 18f)
         form.addView(submit, subLpBtn)
 
+        // خطأ الدخول: سطر أحمر تحت الزر، مفيش توست
+        val errLine = s.text(ctx, "", 12f, 0xFFF87171.toInt(), 700)
+        errLine.tag = "authError"
+        errLine.visibility = View.GONE
+        val errLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        errLp.topMargin = s.dpi(ctx, 10f)
+        form.addView(errLine, errLp)
+
         return root
+    }
+
+    /** عنوان الخانه فوقها، زي الشكل المطلوب. */
+    private fun fieldLabel(ctx: Context, text: String): View {
+        val s = NativeStyle
+        val t = s.text(ctx, text, 13f, s.SUB, 700)
+        t.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        t.setPadding(s.dpi(ctx, 4f), 0, s.dpi(ctx, 4f), 0)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 20f))
+        lp.topMargin = s.dpi(ctx, 10f)
+        lp.bottomMargin = s.dpi(ctx, 6f)
+        t.layoutParams = lp
+        return t
     }
 
     private fun field(ctx: Context, hint: String, iconCode: String, password: Boolean): View {
         val s = NativeStyle
         val box = FrameLayout(ctx)
         box.background = NativeStyle.Box(ctx, s.dp(ctx, 16f), fillSolid = s.FIELD_BG, strokeColor = s.FIELD_STROKE)
-        box.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 52f))
+        box.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 56f))
 
         val input = EditText(ctx)
         input.typeface = s.cairo(ctx, 700)
@@ -166,9 +189,25 @@ object LoginScreen {
         input.isSingleLine = true
         if (password) {
             input.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            // إظهار/إخفاء كلمة المرور
+            val eye = s.iconView(ctx, "\uF06E", 12f, s.FIELD_ICON)
+            val eyeLp = FrameLayout.LayoutParams(s.dpi(ctx, 18f), s.dpi(ctx, 18f))
+            eyeLp.gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
+            eyeLp.leftMargin = s.dpi(ctx, 14f)
+            box.addView(eye, eyeLp)
+            eye.setOnClickListener {
+                val visible = input.inputType == (android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+                val sel = input.selectionEnd
+                input.inputType = if (visible)
+                    android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                else
+                    android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                eye.text = if (visible) "\uF06E" else "\uF070"
+                if (sel >= 0) input.setSelection(Math.min(sel, input.text.length))
+            }
         }
         val inputLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        inputLp.leftMargin = s.dpi(ctx, 16f)
+        inputLp.leftMargin = s.dpi(ctx, if (password) 42f else 16f)
         inputLp.rightMargin = s.dpi(ctx, 46f)
         box.addView(input, inputLp)
 
