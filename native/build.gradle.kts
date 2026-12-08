@@ -10,8 +10,8 @@ android {
         applicationId = "com.mohmed.chat.native"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0-native"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toIntOrNull() ?: 1
+        versionName = (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
     }
     buildTypes {
         release {
