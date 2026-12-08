@@ -510,14 +510,6 @@ class ProfileActivity : Activity() {
             val root = ProfileScreen.build(this, m)
             content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-            val pushTest = NativeStyle.text(this, "اختبار الإشعارات", 10f, 0x66FFFFFF, 700)
-            val ptLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, NativeStyle.dpi(this, 26f), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            ptLp.bottomMargin = NativeStyle.dpi(this, 20f)
-            pushTest.setOnClickListener {
-                pushTest.text = "بختبر..."
-                Store.pushSelfTest { msg -> runOnUiThread { pushTest.text = msg } }
-            }
-            content.addView(pushTest, ptLp)
             val isAdmin = Store.uid() == Auth.ADMIN_UID
             val save = root.findText(m.saveLabel)
             // الحفظ بيعمل زي الويب: كلمه مرور جديده + تغيير اسم المستخدم
