@@ -47,7 +47,8 @@ object ChatListScreen {
         val time: String = "",
         val unread: Int = 0,
         val online: Boolean = false,
-        val avatar: Bitmap? = null
+        val avatar: Bitmap? = null,
+        val verified: Boolean = false
     )
 
     data class Model(
@@ -381,6 +382,11 @@ object ChatListScreen {
         val nmLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 18f))
         nmLp.marginEnd = s.dpi(ctx, 4f)
         nameRow.addView(nm, nmLp)
+        if (r.verified) {
+            val vb = s.text(ctx, "\u2713", 10f, 0xFF38BDF8.toInt(), 900)
+            vb.gravity = Gravity.CENTER
+            nameRow.addView(vb, LinearLayout.LayoutParams(s.dpi(ctx, 14f), s.dpi(ctx, 14f)))
+        }
         nameRow.addView(pdot, pdotLp)
         texts.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 18f)))
 
