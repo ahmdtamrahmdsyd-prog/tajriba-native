@@ -22,12 +22,13 @@
         android:label="دردشة"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
-        <activity android:name=".NativeLoginActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+        <activity android:name=".SplashActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".NativeLoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ChatListActivity" android:exported="false" />
         <activity android:name=".ChatRoomActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ProfileActivity" android:exported="false" />
@@ -44,3 +45,4 @@
         <activity android:name=".StoryViewerActivity" android:exported="false" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
     </application>
 </manifest>
+
