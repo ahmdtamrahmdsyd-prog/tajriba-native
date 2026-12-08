@@ -171,7 +171,7 @@ class NativeLoginActivity : Activity() {
                 finish()
             } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
         }
-        if (registerMode) Store.register(u, p, done) else Store.login(u, p, done)
+        if (registerMode) Auth.register(u, p, done) else Auth.login(u, p, done)
     }
 }
 
