@@ -2,6 +2,13 @@ package com.mohmed.chat.nativeui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -37,7 +44,7 @@ object ChatListScreen {
     const val ROW_TOP = 0xFA111827.toInt()         // rgba(17,24,39,.98)
     const val ROW_BOTTOM = 0xFA0F172A.toInt()      // rgba(15,23,42,.98)
     const val ROW_LINE = 0x14FFFFFF.toInt()        // rgba(255,255,255,.08)
-    const val ROW_AV_LINE = 0x4D60A5FA.toInt()     // rgba(96,165,250,.3)
+    const val ROW_AV_LINE = 0x4DA78BFA.toInt()     // brand purple border
     const val MUTED = 0xFF94A3B8.toInt()
     const val TIME = 0xFF64748B.toInt()
     const val RED = 0xFFEF4444.toInt()
@@ -62,8 +69,12 @@ object ChatListScreen {
         val storyPeersPhoto: android.graphics.Bitmap? = null,
         val searchHint: String = "ابحث باسم المستخدم (مثال: user@)...",
         val rows: List<Row> = emptyList(),
+        val emptyTitle: String = "لا توجد محادثات بعد",
+        val emptySub: String = "ابحث باسم المستخدم من فوق وابدأ أول محادثة، وكل رسايلك هتظهر هنا.",
         val meAvatar: android.graphics.Bitmap? = null,
-        val emptyText: String = ""
+        val emptyText: String = "",
+        val notifBlocked: Boolean = false,
+        val notifBlockedText: String = "الإشعارات مقفولة — اضغط هنا لتفعيلها عشان توصلك الرسايل وانت برّه التطبيق",
     )
 
     /** أفعال الشاشه — الشاشه بترسم، واللى بيستخدمها هو اللى بيحدد يعمل إيه. */
@@ -74,7 +85,8 @@ object ChatListScreen {
         val onProfile: () -> Unit = {},
         val onSearch: () -> Unit = {},
         val onMyStory: () -> Unit = {},
-        val onPeerStory: (String) -> Unit = {}
+        val onPeerStory: (String) -> Unit = {},
+        val onNotifFix: () -> Unit = {}
     )
 
     fun build(ctx: Context, m: Model, h: Handlers = Handlers()): View {
@@ -124,12 +136,12 @@ object ChatListScreen {
             av.gravity = Gravity.CENTER
             av.background = NativeStyle.DiagGradient(
                 intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
-                glowColor = 0x592563EB, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
+                glowColor = 0x59A78BFA, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
             )
             avFrame.addView(av, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         avFrame.background = NativeStyle.Box(
-            ctx, s.dp(ctx, 16f), strokeColor = 0x5993C5FD, strokeWidthPx = s.dp(ctx, 1f)
+            ctx, s.dp(ctx, 16f), strokeColor = 0x59C4B5FD, strokeWidthPx = s.dp(ctx, 1f)
         )
         val avLp = LinearLayout.LayoutParams(s.dpi(ctx, 46f), s.dpi(ctx, 46f))
 
@@ -296,20 +308,48 @@ object ChatListScreen {
         storiesRow.addView(sep, sepLp)
         storiesRow.addView(mine, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
+        // ===== تنبيه إن الإشعارات مقفوله =====
+        if (m.notifBlocked) {
+            val warn = LinearLayout(ctx)
+            warn.orientation = LinearLayout.HORIZONTAL
+            warn.gravity = Gravity.CENTER_VERTICAL
+            warn.setPadding(s.dpi(ctx, 14f), s.dpi(ctx, 11f), s.dpi(ctx, 14f), s.dpi(ctx, 11f))
+            warn.background = NativeStyle.Box(
+                ctx, s.dp(ctx, 14f),
+                fillSolid = 0xFF2A1B0C.toInt(),
+                strokeColor = 0x66F59E0B,
+                strokeWidthPx = s.dp(ctx, 1f)
+            )
+            val dot = TextView(ctx)
+            dot.text = "!"
+            dot.typeface = NativeStyle.cairo(ctx, 900)
+            dot.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 11f)
+            dot.setTextColor(0xFF1A1206.toInt())
+            dot.gravity = Gravity.CENTER
+            dot.background = NativeStyle.Box(ctx, s.dp(ctx, 8f), fillSolid = 0xFFFBBF24.toInt())
+            warn.addView(dot, LinearLayout.LayoutParams(s.dpi(ctx, 16f), s.dpi(ctx, 16f)))
+            val wt = s.text(ctx, m.notifBlockedText, 11f, 0xFFFDE68A.toInt(), 700)
+            wt.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            val wtLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            wtLp.marginStart = s.dpi(ctx, 9f)
+            warn.addView(wt, wtLp)
+            warn.setOnClickListener { h.onNotifFix() }
+            val wLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            wLp.leftMargin = s.dpi(ctx, 16f)
+            wLp.rightMargin = s.dpi(ctx, 16f)
+            wLp.topMargin = s.dpi(ctx, 8f)
+            col.addView(warn, wLp)
+        }
+
         // ===== البحث =====
         val searchWrap = LinearLayout(ctx)
         searchWrap.orientation = LinearLayout.HORIZONTAL
+        // زي الويب بالحرف: dir=rtl، الصندوق يمين وزرار البحث شماله
+        searchWrap.layoutDirection = View.LAYOUT_DIRECTION_RTL
         searchWrap.gravity = Gravity.CENTER_VERTICAL
         searchWrap.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 14f), s.dpi(ctx, 16f), s.dpi(ctx, 6f))
         searchWrap.setOnClickListener { h.onSearch() }
         col.addView(searchWrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 68f)))
-
-        val searchBtn = s.iconView(ctx, "\uF002", 13f, 0xFFFFFFFF.toInt())
-        searchBtn.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
-            glowColor = 0x593B82F6, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
-        )
-        searchWrap.addView(searchBtn, LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f)))
 
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.HORIZONTAL
@@ -317,21 +357,28 @@ object ChatListScreen {
         box.setPadding(s.dpi(ctx, 14f), 0, s.dpi(ctx, 14f), 0)
         box.background = NativeStyle.Box(ctx, s.dp(ctx, 18f), fillSolid = SEARCH_BG, strokeColor = SEARCH_LINE)
         val boxLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 48f), 1f)
-        boxLp.marginStart = s.dpi(ctx, 9f)
+        boxLp.marginEnd = s.dpi(ctx, 9f)
         searchWrap.addView(box, boxLp)
 
-        val hint = s.text(ctx, m.searchHint, 12.5f, SEARCH_HINT, 600)
-        hint.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val hintLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-        hintLp.marginEnd = s.dpi(ctx, 10f)
-        box.addView(hint, hintLp)
         val mag = s.iconView(ctx, "\uF002", 12f, SEARCH_HINT)
         box.addView(mag, LinearLayout.LayoutParams(s.dpi(ctx, 14f), s.dpi(ctx, 14f)))
+        val hint = s.text(ctx, m.searchHint, 12.5f, SEARCH_HINT, 600)
+        hint.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        val hintLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        hintLp.marginStart = s.dpi(ctx, 10f)
+        box.addView(hint, hintLp)
+
+        val searchBtn = s.iconView(ctx, "\uF002", 13f, 0xFFFFFFFF.toInt())
+        searchBtn.background = NativeStyle.DiagGradient(
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
+            glowColor = 0x598B5CF6, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
+        )
+        searchWrap.addView(searchBtn, LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f)))
 
         // ===== القايمة =====
         val list = LinearLayout(ctx)
         list.orientation = LinearLayout.VERTICAL
-        list.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 8f), s.dpi(ctx, 16f), 0)
+        list.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 8f), s.dpi(ctx, 16f), s.dpi(ctx, 96f))
         col.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         m.rows.forEachIndexed { i, row ->
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 84f))
@@ -353,13 +400,41 @@ object ChatListScreen {
             et.gravity = Gravity.RIGHT
             et.setPadding(0, s.dpi(ctx, 18f), 0, 0)
             list.addView(et, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        } else if (m.rows.isEmpty()) {
+            val empty = LinearLayout(ctx)
+            empty.orientation = LinearLayout.VERTICAL
+            empty.gravity = Gravity.CENTER
+            empty.setPadding(s.dpi(ctx, 24f), s.dpi(ctx, 40f), s.dpi(ctx, 24f), s.dpi(ctx, 40f))
+            empty.addView(EmptyArt.view(ctx), LinearLayout.LayoutParams(s.dpi(ctx, 186f), s.dpi(ctx, 144f)))
+            val t1 = s.text(ctx, m.emptyTitle, 14f, 0xFFE2E8F0.toInt(), 900)
+            t1.gravity = Gravity.CENTER
+            val t1Lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            t1Lp.topMargin = s.dpi(ctx, 14f)
+            empty.addView(t1, t1Lp)
+            val t2 = s.text(ctx, m.emptySub, 11.5f, 0xFF64748B.toInt(), 600)
+            t2.gravity = Gravity.CENTER
+            t2.setLineSpacing(0f, 1.8f)
+            val t2Lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            t2Lp.topMargin = s.dpi(ctx, 9f)
+            empty.addView(t2, t2Lp)
+            val newBtn = s.text(ctx, "محادثة جديدة", 11.5f, 0xFFFFFFFF.toInt(), 800)
+            newBtn.gravity = Gravity.CENTER
+            newBtn.setPadding(s.dpi(ctx, 22f), s.dpi(ctx, 12f), s.dpi(ctx, 22f), s.dpi(ctx, 12f))
+            newBtn.background = NativeStyle.DiagGradient(
+                intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f)
+            )
+            newBtn.setOnClickListener { h.onNewChat() }
+            val btnLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            btnLp.topMargin = s.dpi(ctx, 12f)
+            empty.addView(newBtn, btnLp)
+            list.addView(empty, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
 
         // ===== زرار + العائم =====
         val fab = s.iconView(ctx, "\u002B", 20f, 0xFFFFFFFF.toInt())
         fab.background = NativeStyle.DiagGradient(
             intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
-            glowColor = 0x593B82F6, glowDy = 0f, glowBlur = s.dp(ctx, 20f), glowSpread = 0f
+            glowColor = 0x598B5CF6, glowDy = 0f, glowBlur = s.dp(ctx, 20f), glowSpread = 0f
         )
         val fabLp = FrameLayout.LayoutParams(s.dpi(ctx, 56f), s.dpi(ctx, 56f))
         fabLp.gravity = Gravity.BOTTOM or Gravity.LEFT
@@ -422,7 +497,7 @@ object ChatListScreen {
         nmLp.marginEnd = s.dpi(ctx, 4f)
         nameRow.addView(nm, nmLp)
         if (r.verified) {
-            val vb = s.text(ctx, "\u2713", 10f, 0xFF38BDF8.toInt(), 900)
+            val vb = s.text(ctx, "\u2713", 10f, 0xFFA78BFA.toInt(), 900)
             vb.gravity = Gravity.CENTER
             nameRow.addView(vb, LinearLayout.LayoutParams(s.dpi(ctx, 14f), s.dpi(ctx, 14f)))
         }
@@ -440,7 +515,7 @@ object ChatListScreen {
         card.addView(texts, textsLp)
         if (r.unread > 0) {
             val b = s.text(ctx, r.unread.toString(), 10f, 0xFFFFFFFF.toInt(), 900)
-            b.background = NativeStyle.Box(ctx, s.dp(ctx, 10f), fillSolid = 0xFF2563EB.toInt())
+            b.background = NativeStyle.Box(ctx, s.dp(ctx, 10f), fillSolid = 0xFF8B5CF6.toInt())
             val bLp = LinearLayout.LayoutParams(s.dpi(ctx, 20f), s.dpi(ctx, 20f))
             bLp.marginStart = s.dpi(ctx, 12f)
             card.addView(b, bLp)
@@ -455,3 +530,79 @@ object ChatListScreen {
     }
 }
 
+
+
+/** رسمة الحاله الفاضيه والسبلاش: فقاعتين كلام بتدرج البراند + شراره. مرسومه، مش أيقونه جاهزه. */
+object EmptyArt {
+
+    fun view(ctx: Context): View = Art(ctx)
+
+    private class Art(ctx: Context) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path = Path()
+        private val r = RectF()
+
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            val u = w / 190f
+
+            p.style = Paint.Style.FILL
+            p.shader = RadialGradient(
+                w * 0.52f, h * 0.44f, w * 0.5f,
+                intArrayOf(0x3D8B5CF6, 0x00000000), null, Shader.TileMode.CLAMP
+            )
+            c.drawCircle(w * 0.52f, h * 0.44f, w * 0.5f, p)
+
+            p.shader = LinearGradient(
+                w * 0.30f, h * 0.18f, w * 0.86f, h * 0.62f,
+                intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), null, Shader.TileMode.CLAMP
+            )
+            bubble(c, w * 0.30f, h * 0.18f, w * 0.90f, h * 0.48f, 17f * u, false)
+
+            p.shader = null
+            p.color = 0xE6FFFFFF.toInt()
+            val cy = h * 0.33f
+            for (i in 0 until 3) c.drawCircle(w * (0.45f + i * 0.10f), cy, 2.7f * u, p)
+
+            p.color = 0xFF1B2230.toInt()
+            bubble(c, w * 0.08f, h * 0.56f, w * 0.60f, h * 0.82f, 15f * u, true)
+
+            p.color = 0x80A78BFA.toInt()
+            val cy2 = h * 0.69f
+            for (i in 0 until 2) c.drawCircle(w * (0.20f + i * 0.11f), cy2, 2.3f * u, p)
+
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2f * u
+            p.strokeCap = Paint.Cap.ROUND
+            p.color = 0xFFC4B5FD.toInt()
+            val sx = w * 0.84f
+            val sy = h * 0.12f
+            val sl = 6f * u
+            c.drawLine(sx - sl, sy, sx + sl, sy, p)
+            c.drawLine(sx, sy - sl, sx, sy + sl, p)
+            p.style = Paint.Style.FILL
+        }
+
+        private fun bubble(c: Canvas, l: Float, t: Float, rr: Float, b: Float, radius: Float, tailLeft: Boolean) {
+            r.set(l, t, rr, b)
+            path.reset()
+            path.addRoundRect(r, radius, radius, Path.Direction.CW)
+            c.drawPath(path, p)
+            val tw = 8f
+            path.reset()
+            if (tailLeft) {
+                path.moveTo(l + tw * 1.8f, b - 1f)
+                path.lineTo(l + tw * 0.3f, b + tw * 1.9f)
+                path.lineTo(l + tw * 3.4f, b - 1f)
+            } else {
+                path.moveTo(rr - tw * 3.4f, b - 1f)
+                path.lineTo(rr - tw * 0.3f, b + tw * 1.9f)
+                path.lineTo(rr - tw * 1.8f, b - 1f)
+            }
+            path.close()
+            c.drawPath(path, p)
+        }
+    }
+}
