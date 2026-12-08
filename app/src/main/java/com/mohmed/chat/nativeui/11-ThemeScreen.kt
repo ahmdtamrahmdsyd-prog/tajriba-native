@@ -31,9 +31,9 @@ import android.widget.TextView
 object ThemeScreen {
 
     val SCRIM: Int get() = com.mohmed.chat.Theme.color("scrim", 0xCC020617.toInt())
-    val CARD_TOP: Int get() = com.mohmed.chat.Theme.color("card_top", 0xF7161C30.toInt()   // rgba(22,28,48,.97))
-    val CARD_BOT: Int get() = com.mohmed.chat.Theme.color("card_bottom", 0xFB090C18.toInt()   // rgba(9,12,24,.985))
-    val CARD_LINE: Int get() = com.mohmed.chat.Theme.color("card_line", 0x2994A3B8.toInt()  // rgba(148,163,184,.16))
+    val CARD_TOP: Int get() = com.mohmed.chat.Theme.color("card_top", 0xF7161C30.toInt())   // rgba(22,28,48,.97)
+    val CARD_BOT: Int get() = com.mohmed.chat.Theme.color("card_bottom", 0xFB090C18.toInt())   // rgba(9,12,24,.985)
+    val CARD_LINE: Int get() = com.mohmed.chat.Theme.color("card_line", 0x2994A3B8.toInt())  // rgba(148,163,184,.16)
     const val HEAD_LINE = 0x1F94A3B8.toInt()  // rgba(148,163,184,.12)
     const val HEAD_GLOW = 0x618B5CF6.toInt()  // radial rgba(124,58,237,.38)
     const val WHITE = 0xFFFFFFFF.toInt()
