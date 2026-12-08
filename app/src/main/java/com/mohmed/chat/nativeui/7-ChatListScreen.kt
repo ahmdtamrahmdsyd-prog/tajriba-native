@@ -73,6 +73,7 @@ object ChatListScreen {
         val emptyTitle: String = "لا توجد محادثات بعد",
         val emptySub: String = "ابحث باسم المستخدم من فوق وابدأ أول محادثة، وكل رسايلك هتظهر هنا.",
         val meAvatar: android.graphics.Bitmap? = null,
+        val meVerified: Boolean = false,
         val emptyText: String = "",
         val notifBlocked: Boolean = false,
         val notifBlockedText: String = "الإشعارات مقفولة — اضغط هنا لتفعيلها عشان توصلك الرسايل وانت برّه التطبيق",
@@ -153,10 +154,27 @@ object ChatListScreen {
         midLp.marginStart = s.dpi(ctx, 12f)
         midLp.marginEnd = s.dpi(ctx, 12f)
 
+        // الاسم وعلامة التوثيق جنبه، وارتفاع يكفي الخط من غير قص
+        val nameRow = LinearLayout(ctx)
+        nameRow.orientation = LinearLayout.HORIZONTAL
+        nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        nameRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+        if (m.meVerified) {
+            val badgeBox = FrameLayout(ctx)
+            val award = s.iconView(ctx, ChatScreen.ICON_AWARD, 14f, BADGE)
+            badgeBox.addView(award, FrameLayout.LayoutParams(s.dpi(ctx, 16f), s.dpi(ctx, 16f), Gravity.CENTER))
+            val tick = s.iconView(ctx, ChatScreen.ICON_CHECK, 8f, 0xFFFFFFFF.toInt())
+            badgeBox.addView(tick, FrameLayout.LayoutParams(s.dpi(ctx, 10f), s.dpi(ctx, 10f), Gravity.CENTER))
+            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, 15f), s.dpi(ctx, 16f))
+            bLp.marginStart = s.dpi(ctx, 5f)
+            nameRow.addView(badgeBox, bLp)
+        }
         val name = s.text(ctx, m.meName, 18f, 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
         name.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        mid.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 19f)))
+        name.includeFontPadding = false
+        nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f)))
+        mid.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 26f)))
 
         val subRow = LinearLayout(ctx)
         subRow.orientation = LinearLayout.HORIZONTAL
@@ -183,10 +201,12 @@ object ChatListScreen {
         val newBtn = s.iconView(ctx, "\uF044", 14f, HEAD_BTN_ICON)
         newBtn.background = NativeStyle.Box(ctx, s.dp(ctx, 14f), fillSolid = HEAD_BTN_BG, strokeColor = HEAD_BTN_LINE)
         newBtn.setOnClickListener { h.onNewChat() }
-        hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
-        hdr.addView(mid, midLp)
+        // ترتيب RTL: الأفاتار على اليمين، الاسم جنبه، وزرار محادثة جديدة على الشمال
+        hdr.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         avFrame.setOnClickListener { h.onProfile() }
         hdr.addView(avFrame, avLp)
+        hdr.addView(mid, midLp)
+        hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
         // ترتيب بصري: الاسم في النص، الزرار شمال، الأفاتار يمين (زي الصفحه RTL)
 
         // ===== شريط الحالات =====
@@ -211,8 +231,8 @@ object ChatListScreen {
         val storiesRow = LinearLayout(ctx)
         storiesRow.orientation = LinearLayout.HORIZONTAL
         // الحالات تبدأ من الشمال خالص، وزرار "حالة +" آخر واحد على اليمين
-        storiesRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
-        storiesRow.gravity = Gravity.CENTER_VERTICAL or Gravity.LEFT
+        storiesRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+        storiesRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         storiesRow.setPadding(0, s.dpi(ctx, 4f), 0, s.dpi(ctx, 4f))
         storiesWrap.addView(storiesRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 83f)))
 
