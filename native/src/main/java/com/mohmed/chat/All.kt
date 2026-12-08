@@ -43,7 +43,7 @@ fun View.findText(text: String): TextView? =
 fun clockTime(ts: Long): String =
     if (ts <= 0L) "" else SimpleDateFormat("HH:mm", Locale.US).format(Date(ts))
 
-/** أول شاشة: الدخول النيتف على نفس فايربيز. */
+/** أول شاشة: الدخول النشط على نفس فايربيز، والتبويبات بتشتغل فعلاً. */
 class NativeLoginActivity : Activity() {
 
     private var registerMode = false
@@ -55,7 +55,7 @@ class NativeLoginActivity : Activity() {
             finish()
             return
         }
-        show()
+        show("", "")
     }
 
     private fun logo(): Bitmap? = try {
@@ -64,30 +64,97 @@ class NativeLoginActivity : Activity() {
         null
     }
 
-    private fun show() {
-        val texts = if (registerMode) LoginScreen.Texts(submit = "إنشاء الحساب") else LoginScreen.Texts()
-        val root = LoginScreen.build(this, logo(), texts)
+    private fun show(keepUser: String, keepPass: String) {
+        val root = LoginScreen.build(this, logo(), LoginScreen.Texts())
         setContentView(root)
 
         val fields = allViews(root).filterIsInstance<EditText>()
         val user = fields.getOrNull(0)
         val pass = fields.getOrNull(1)
+        if (keepUser.isNotEmpty()) user?.setText(keepUser)
+        if (keepPass.isNotEmpty()) pass?.setText(keepPass)
+
+        val tabLogin = root.findText("تسجيل الدخول")
+        val tabRegister = root.findText("إنشاء حساب")
+        if (registerMode && tabLogin != null && tabRegister != null) {
+            val bg = tabLogin.background
+            tabLogin.background = tabRegister.background
+            tabRegister.background = bg
+            tabLogin.setTextColor(NativeStyle.TAB_OFF)
+            tabRegister.setTextColor(Color.WHITE)
+        }
+        tabLogin?.setOnClickListener {
+            if (registerMode) {
+                registerMode = false
+                show(user?.text?.toString().orEmpty(), pass?.text?.toString().orEmpty())
+            }
+        }
+        tabRegister?.setOnClickListener {
+            if (!registerMode) {
+                registerMode = true
+                show(user?.text?.toString().orEmpty(), pass?.text?.toString().orEmpty())
+            }
+        }
+
+        val submit = root.findText("دخول الدردشة")
+        if (registerMode) submit?.text = "إنشاء الحساب"
+
+        var confirm: EditText? = null
+        if (registerMode && pass != null) {
+            val box = pass.parent as? ViewGroup
+            val form = box?.parent as? ViewGroup
+            if (box != null && form != null) {
+                val cbox = FrameLayout(this)
+                cbox.background = box.background
+                val ced = EditText(this)
+                ced.typeface = pass.typeface
+                ced.setTextSize(TypedValue.COMPLEX_UNIT_PX, pass.textSize)
+                ced.setTextColor(pass.currentTextColor)
+                ced.setHintTextColor(pass.hintTextColors.defaultColor)
+                ced.hint = "تأكيد كلمة المرور"
+                ced.background = null
+                ced.includeFontPadding = false
+                ced.gravity = pass.gravity
+                ced.textDirection = pass.textDirection
+                ced.textAlignment = pass.textAlignment
+                ced.isSingleLine = true
+                ced.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                val cLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                cLp.leftMargin = NativeStyle.dpi(this, 16f)
+                cLp.rightMargin = NativeStyle.dpi(this, 16f)
+                cbox.addView(ced, cLp)
+                val lp = LinearLayout.LayoutParams(box.layoutParams.width, box.layoutParams.height)
+                lp.topMargin = NativeStyle.dpi(this, 12f)
+                form.addView(cbox, form.indexOfChild(box) + 1, lp)
+                confirm = ced
+            }
+        }
+
         user?.imeOptions = EditorInfo.IME_ACTION_NEXT
         pass?.imeOptions = EditorInfo.IME_ACTION_DONE
         pass?.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) { submit(user, pass); true } else false
+            if (actionId == EditorInfo.IME_ACTION_DONE) { submitNow(user, pass, confirm); true } else false
         }
-        root.findText(texts.submit)?.setOnClickListener { submit(user, pass) }
-        root.findText("تسجيل الدخول")?.setOnClickListener { if (registerMode) { registerMode = false; show() } }
-        root.findText("إنشاء حساب")?.setOnClickListener { if (!registerMode) { registerMode = true; show() } }
+        submit?.setOnClickListener { submitNow(user, pass, confirm) }
     }
 
-    private fun submit(user: EditText?, pass: EditText?) {
+    private fun submitNow(user: EditText?, pass: EditText?, confirm: EditText?) {
         val u = user?.text?.toString()?.trim().orEmpty()
         val p = pass?.text?.toString().orEmpty()
         if (u.isBlank() || p.isBlank()) {
             Toast.makeText(this, "اكتب اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
             return
+        }
+        if (registerMode) {
+            val c = confirm?.text?.toString().orEmpty()
+            if (c != p) {
+                Toast.makeText(this, "كلمتا المرور مش متطابقتين", Toast.LENGTH_LONG).show()
+                return
+            }
+            if (p.length < 6) {
+                Toast.makeText(this, "كلمة المرور لازم ٦ حروف على الأقل", Toast.LENGTH_LONG).show()
+                return
+            }
         }
         val done: (String?) -> Unit = { err ->
             if (err == null) {
@@ -200,6 +267,10 @@ class ChatRoomActivity : Activity() {
         val root = ChatScreen.build(this, model)
         content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.findText(ChatScreen.ICON_BACK)?.setOnClickListener { finish() }
+        // أزرار مش متوصّلة لسه (مكالمة/سمة/حجب): بنخفيها لحد ما تشتغل
+        root.findText(ChatScreen.ICON_PHONE)?.visibility = View.GONE
+        root.findText(ChatScreen.ICON_PALETTE)?.visibility = View.GONE
+        root.findText(ChatScreen.ICON_BAN)?.visibility = View.GONE
 
         val hint = root.findText(model.hint) ?: return
         val parent = hint.parent as? ViewGroup ?: return
@@ -255,6 +326,7 @@ class ProfileActivity : Activity() {
             )
             val root = ProfileScreen.build(this, m)
             content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            root.findText(m.saveLabel)?.visibility = View.GONE
             root.findText(m.logoutLabel)?.setOnClickListener {
                 Store.signOut()
                 startActivity(Intent(this, NativeLoginActivity::class.java).apply {
