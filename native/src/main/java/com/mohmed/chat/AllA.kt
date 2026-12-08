@@ -508,6 +508,7 @@ class SplashActivity : Activity() {
         // شكل التطبيق من المستند البعيد، وآخر نسخة محفوظة لو النت واقع
         runCatching { Theme.init(this) }
         runCatching { Layout.init(this) }
+        runCatching { Screens.init(this) }
         // التحميل بيمشي في الخلفيه والسبلاش ظاهر
         runCatching { Auth.watch() }
         // فحص التحديث بقى شاشه إجباريه في قائمة المحادثات، مش هنا
