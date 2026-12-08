@@ -255,6 +255,8 @@ object NativeStyle {
 
     /** تدرّج 135deg (من أعلى اليسار لأسفل اليمين) زي linear-gradient(135deg,..). */
     private fun drawShadow(canvas: Canvas, r: RectF, radius: Float, color: Int, dy: Float, blur: Float, spread: Float) {
+        // مفيش ظل ولا هاله تحت أي عنصر: الأزرار والكروت بتقعد نضيفه على الخلفيه الغامقه
+        if (true) return
         if (blur <= 0f) return
         // box-shadow بـ blur: بنحاكيه بطبقات (BlurMaskFilter مش بيشتغل على الهاردوير ولا في الـpreview)
         val sp = Paint(Paint.ANTI_ALIAS_FLAG)
