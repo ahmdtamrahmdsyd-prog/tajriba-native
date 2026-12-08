@@ -297,6 +297,9 @@ object ChatScreen {
         }
         col.addView(comp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 67f)))
 
+        // ترتيب الويب: إرفاق يمين، إيموجي، مايك شمال — بنرسم LTR عشان المايك يقف شمال
+        comp.layoutDirection = View.LAYOUT_DIRECTION_LTR
+
         // المايك (شمال خالص)
         val mic = NativeStyle.iconView(ctx, ICON_MIC, 14f, 0xFFFFFFFF.toInt())
         mic.background = NativeStyle.DiagGradient(
