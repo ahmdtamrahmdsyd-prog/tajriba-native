@@ -416,15 +416,11 @@ class StoryViewerActivity : Activity() {
     }
 
     private fun confirmDelete() {
-        AlertDialog.Builder(this)
-            .setMessage("هل تريد حذف حالتك؟")
-            .setPositiveButton("حذف") { _, _ ->
-                runCatching { StoryStore.remove(Store.meName) }
-                Toast.makeText(this, "تم حذف حالتك", Toast.LENGTH_SHORT).show()
-                finish()
-            }
-            .setNegativeButton("إلغاء", null)
-            .show()
+        com.mohmed.chat.nativeui.Confirm.ask(this, "حذف الحالة", "هل تريد حذف حالتك؟", "حذف", true) {
+            runCatching { StoryStore.remove(Store.meName) }
+            Toast.makeText(this, "تم حذف حالتك", Toast.LENGTH_SHORT).show()
+            finish()
+        }
     }
 
     private fun dpi(v: Int) = (v * resources.displayMetrics.density).toInt()
