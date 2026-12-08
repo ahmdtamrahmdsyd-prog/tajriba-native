@@ -452,6 +452,8 @@ object Store {
                                 "text" to (c.child("text").getValue(String::class.java) ?: ""),
                                 "type" to c.child("type").getValue(String::class.java),
                                 "mediaUrl" to c.child("mediaUrl").getValue(String::class.java),
+                                "audioData" to c.child("audioData").getValue(String::class.java),
+                                "dur" to (c.child("dur").getValue(Long::class.java) ?: 0L),
                                 "ts" to timeOf(c.child("time").getValue()),
                                 "seen" to (c.child("seen").getValue(Boolean::class.java) ?: false)
                             )
