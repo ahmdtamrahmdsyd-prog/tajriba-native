@@ -444,6 +444,29 @@ object Store {
             }
     }
 
+    /** تشخيص مؤقت: بيكتب آخر الرسايل اللي التطبيق شايفها في المحادثه على diag/<uid>/chat */
+    fun diagChat(chatId: String, list: List<Map<String, Any?>>) {
+        runCatching {
+            val rows = ArrayList<HashMap<String, Any>>()
+            for (m in list.takeLast(10)) {
+                val t = (m["text"] as? String) ?: ""
+                val media = (m["mediaUrl"] as? String) ?: (m["audioData"] as? String) ?: ""
+                rows.add(hashMapOf(
+                    "type" to ((m["type"] as? String) ?: ""),
+                    "textLen" to t.length,
+                    "mediaLen" to media.length,
+                    "dur" to (m["dur"] ?: 0L)
+                ))
+            }
+            rtdb().child("diag").child(uid() ?: "x").child("chat").setValue(hashMapOf(
+                "chatId" to chatId,
+                "count" to list.size,
+                "at" to isoNow(),
+                "rows" to rows
+            ))
+        }
+    }
+
     /** اسمي اللي بيتبعت في الإشعارات */
     @Volatile
     var meName: String = ""
