@@ -183,6 +183,89 @@ object ChatMedia {
         d.show()
     }
 
+    /** معاينه قبل الإرسال زي مودال الويب: الصوره + إرسال/إلغاء. */
+    fun confirm(ctx: Context, dataUrl: String, onSend: () -> Unit) {
+        val b = decode(dataUrl) ?: return
+        val d = Dialog(ctx)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(ctx)
+        card.orientation = LinearLayout.VERTICAL
+        card.setPadding(NativeStyle.dpi(ctx, 14f), NativeStyle.dpi(ctx, 14f), NativeStyle.dpi(ctx, 14f), NativeStyle.dpi(ctx, 14f))
+        card.background = NativeStyle.Box(
+            ctx, NativeStyle.dp(ctx, 18f),
+            fillSolid = 0xFF0F172A.toInt(),
+            strokeColor = 0x33FFFFFF,
+            strokeWidthPx = NativeStyle.dp(ctx, 1f)
+        )
+
+        val title = android.widget.TextView(ctx)
+        title.typeface = NativeStyle.cairo(ctx, 800)
+        title.text = "إرسال الصورة؟"
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+        title.setTextColor(Color.WHITE)
+        title.includeFontPadding = false
+        title.gravity = android.view.Gravity.CENTER
+        card.addView(title, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val iv = ImageView(ctx)
+        iv.setImageBitmap(b)
+        iv.scaleType = ImageView.ScaleType.FIT_CENTER
+        val ivLp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, NativeStyle.dpi(ctx, 240f))
+        ivLp.topMargin = NativeStyle.dpi(ctx, 10f)
+        card.addView(iv, ivLp)
+
+        val row = LinearLayout(ctx)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = android.view.Gravity.END
+        val rowLp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        rowLp.topMargin = NativeStyle.dpi(ctx, 12f)
+        card.addView(row, rowLp)
+
+        fun btn(label: String, bg: android.graphics.drawable.Drawable, color: Int, tap: () -> Unit): android.widget.TextView {
+            val t = android.widget.TextView(ctx)
+            t.typeface = NativeStyle.cairo(ctx, 800)
+            t.text = label
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12f)
+            t.setTextColor(color)
+            t.includeFontPadding = false
+            t.gravity = android.view.Gravity.CENTER
+            t.background = bg
+            t.setOnClickListener { tap() }
+            return t
+        }
+
+        val cancel = btn(
+            "إلغاء",
+            NativeStyle.Box(ctx, NativeStyle.dp(ctx, 14f), fillSolid = 0x14FFFFFF, strokeColor = 0x33FFFFFF, strokeWidthPx = NativeStyle.dp(ctx, 1f)),
+            0xFFE9EEF7.toInt()
+        ) { d.dismiss() }
+        val cLp = LinearLayout.LayoutParams(NativeStyle.dpi(ctx, 96f), NativeStyle.dpi(ctx, 42f))
+        cLp.marginEnd = NativeStyle.dpi(ctx, 8f)
+        row.addView(cancel, cLp)
+
+        val send = btn(
+            "إرسال",
+            NativeStyle.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 14f)),
+            Color.WHITE
+        ) {
+            d.dismiss()
+            onSend()
+        }
+        row.addView(send, LinearLayout.LayoutParams(NativeStyle.dpi(ctx, 110f), NativeStyle.dpi(ctx, 42f)))
+
+        val wrap = FrameLayout(ctx)
+        wrap.setPadding(NativeStyle.dpi(ctx, 22f), 0, NativeStyle.dpi(ctx, 22f), 0)
+        wrap.addView(card, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
+        d.setContentView(wrap)
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.show()
+    }
+
     /** صوره بزوايا مدوّره من غير مكتبات. */
     class RoundImg(ctx: Context) : View(ctx) {
         var bmp: Bitmap? = null
