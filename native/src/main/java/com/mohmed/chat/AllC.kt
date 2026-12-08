@@ -94,6 +94,8 @@ class IncomingCallActivity : Activity() {
         callId = intent.getStringExtra("call_id").orEmpty()
         callerName = intent.getStringExtra("caller_name").orEmpty().ifBlank { "مستخدم" }
         val caller = callerName
+        if (intent.getBooleanExtra("auto_accept", false)) { finishCall("accepted"); return }
+        if (intent.getBooleanExtra("auto_decline", false)) { finishCall("declined"); return }
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -178,6 +180,10 @@ class IncomingCallActivity : Activity() {
 
     private fun finishCall(state: String) {
         try { ringtone?.stop() } catch (e: Exception) { }
+        try {
+            val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (callId.isNotBlank()) nm.cancel(callId.hashCode())
+        } catch (e: Exception) { }
         if (state == "accepted") {
             // نفتح شاشة المكالمه، وهي اللي بتقرا الـoffer وتبعت الـanswer وبتشغّل الصوت
             startActivity(Intent(this, CallActivity::class.java).apply {
