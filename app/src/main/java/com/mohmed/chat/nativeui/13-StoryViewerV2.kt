@@ -68,10 +68,14 @@ object StoryViewerV2 {
     private fun dp(ctx: Context, v: Float): Int =
         (v * ctx.resources.displayMetrics.density + 0.5f).toInt()
 
+    /** التصميم اتعمل على كانفس 390×844 — بنحوله لمقاس الشاشه الحقيقي. */
+    private var sx = 1f
+    private var sy = 1f
+
     private fun place(v: View, w: Float, h: Float, x: Float, y: Float): FrameLayout.LayoutParams =
-        FrameLayout.LayoutParams(dp(ctxOf(v), w), dp(ctxOf(v), h)).apply {
-            leftMargin = dp(ctxOf(v), x)
-            topMargin = dp(ctxOf(v), y)
+        FrameLayout.LayoutParams(dp(ctxOf(v), w * sx), dp(ctxOf(v), h * sy)).apply {
+            leftMargin = dp(ctxOf(v), x * sx)
+            topMargin = dp(ctxOf(v), y * sy)
         }
 
     private fun ctxOf(v: View): Context = v.context
@@ -90,9 +94,9 @@ object StoryViewerV2 {
     }
 
     private fun box(ctx: Context, w: Float, h: Float, x: Float, y: Float, v: View): FrameLayout.LayoutParams =
-        FrameLayout.LayoutParams(dp(ctx, w), dp(ctx, h)).apply {
-            leftMargin = dp(ctx, x)
-            topMargin = dp(ctx, y)
+        FrameLayout.LayoutParams(dp(ctx, w * sx), dp(ctx, h * sy)).apply {
+            leftMargin = dp(ctx, x * sx)
+            topMargin = dp(ctx, y * sy)
         }
 
     /** تدرج رأسى بسيط */
@@ -193,6 +197,11 @@ object StoryViewerV2 {
 
     fun build(ctx: Context, m: Model): View {
         val root = FrameLayout(ctx)
+        // التصميم على كانفس 390×844: نحسب معامل التحويل لمقاس الشاشه الحقيقي
+        val dm = ctx.resources.displayMetrics
+        sx = dm.widthPixels.toFloat() / dp(ctx, 390f).toFloat()
+        sy = dm.heightPixels.toFloat() / dp(ctx, 844f).toFloat()
+        root.layoutDirection = View.LAYOUT_DIRECTION_LTR
         root.setBackgroundColor(BLACK)
         root.clipChildren = false
 
