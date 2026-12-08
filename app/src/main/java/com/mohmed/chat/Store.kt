@@ -53,7 +53,7 @@ object Store {
                 "ERROR_EMAIL_ALREADY_IN_USE" -> "الاسم ده مستخدم بالفعل، جرّب اسم تاني"
                 "ERROR_INVALID_CREDENTIALS", "ERROR_INVALID_CREDENTIAL", "ERROR_WRONG_PASSWORD" -> "الاسم أو كلمة المرور غلط"
                 "ERROR_USER_NOT_FOUND" -> "مفيش حساب بالاسم ده"
-                "ERROR_WEAK_PASSWORD" -> "كلمة المرور ضعيفة، ٦ حروف على الأقل"
+                "ERROR_WEAK_PASSWORD" -> "كلمة المرور ضعيفة، ٨ حروف على الأقل"
                 "ERROR_NETWORK_REQUEST_FAILED" -> "النت واقع، جرّب تاني"
                 "ERROR_TOO_MANY_REQUESTS" -> "محاولات كتير، استنى شوية وجرّب تاني"
                 "ERROR_INVALID_EMAIL", "ERROR_MALFORMED_CREDENTIAL" -> "الاسم مش مقبول، استخدم حروف إنجليزي أو أرقام"
@@ -86,6 +86,40 @@ object Store {
         return "حصلت مشكلة: " + (if (m.isBlank()) "غير معروفة" else m)
     }
 
+    /** كلمة مرور ضعيفه؟ بيرجّع رساله واضحه، أو null لو مقبوله. */
+    fun weakPassword(rawUser: String, password: String): String? {
+        if (password.length < 8) return "كلمة المرور ٨ حروف على الأقل"
+        val p = password.lowercase()
+        val common = listOf(
+            "123456", "12345678", "123456789", "1234567890", "1234567", "password", "password1",
+            "qwerty", "qwerty123", "111111", "abc123", "iloveyou", "admin", "admin123", "welcome",
+            "123123", "000000", "pass", "12345", "654321", "letmein", "monkey", "dragon",
+            "zaq12wsx", "1q2w3e4r", "asd123", "mohamed", "ahmed", "egypt", "iloveyou1", "samsung"
+        )
+        if (common.contains(p)) return "كلمة المرور دي شائعة جدًا، اختار كلمة أقوى"
+        if (password.all { it.isDigit() }) return "كلمة المرور كلها أرقام، ضيف حروف"
+        if (password.toSet().size <= 2) return "كلمة المرور مكررة، اختار كلمة أقوى"
+        if (p == normalize(rawUser)) return "خلي كلمة المرور مختلفة عن اسم المستخدم"
+        return null
+    }
+
+    /** هل الاسم متاح؟ بيتنادى وانت بتكتب، مش بعد ما تخلص الفورم. */
+    fun checkUsername(rawUser: String, onResult: (Boolean, String) -> Unit) {
+        val key = normalize(rawUser)
+        if (key.isEmpty()) { onResult(false, ""); return }
+        if (key.length < 3) { onResult(false, "٣ حروف على الأقل"); return }
+        if (!key.matches(Regex("[a-z0-9._]{3,20}"))) {
+            onResult(false, "حروف إنجليزي صغيرة أو أرقام أو . أو _ بس")
+            return
+        }
+        db.collection("usernames").document(key).get()
+            .addOnSuccessListener { snap ->
+                if (snap.exists()) onResult(false, "الاسم ده مستخدم بالفعل، جرّب اسم تاني")
+                else onResult(true, "الاسم متاح")
+            }
+            .addOnFailureListener { onResult(false, "مش قادرين نتأكد من الاسم دلوقتي") }
+    }
+
     fun register(rawUser: String, password: String, onDone: (String?) -> Unit) {
         val key = normalize(rawUser)
         if (key.length < 3) { onDone("الاسم قصير، ٣ حروف على الأقل"); return }
@@ -93,7 +127,7 @@ object Store {
             onDone("الاسم يبقى حروف إنجليزي صغيرة أو أرقام أو . أو _ (من ٣ لـ ٢٠)")
             return
         }
-        if (password.length < 6) { onDone("كلمة المرور ٦ حروف على الأقل"); return }
+        weakPassword(rawUser, password)?.let { onDone(it); return }
 
         db.collection("usernames").document(key).get()
             .addOnSuccessListener { snap ->
