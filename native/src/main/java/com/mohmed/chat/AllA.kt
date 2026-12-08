@@ -195,6 +195,7 @@ class ChatListActivity : Activity() {
     private var alive = true
     private var me: UserRow? = null
     private var chats: List<ChatRow> = emptyList()
+    private var listError = ""
     private var callsListening = false
     private var shownCallId: String? = null
 
@@ -273,12 +274,21 @@ class ChatListActivity : Activity() {
         Flags.load(this) { if (alive) render() }
         Store.myProfile { row ->
             if (alive) { me = row; render() }
-            if (row != null && row.username.isNotBlank()) {
-                Store.meName = row.username
-                Store.presence(row.username, true)
-                listenIncomingCalls(row.username)
-                Store.listenChats(row.username) { list -> if (alive) { chats = list; render() } }
+        }
+        // القايمه بتتعلّق بالحساب المسجّل، مش بحقل username الاختياري
+        Store.resolveUsername { uname ->
+            if (!alive) return@resolveUsername
+            Store.meName = uname
+            if (uname.isBlank()) {
+                listError = "مش عارفين اسم المستخدم بتاع الحساب ده (uid: " + (Store.uid() ?: "?") + "). الملف users/<uid> مفيهوش username والمستند مش موجود في usernames كمان."
+                render()
+                return@resolveUsername
             }
+            Store.presence(uname, true)
+            listenIncomingCalls(uname)
+            Store.listenChats(uname,
+                { list -> chats = list; if (alive) render() },
+                { err -> listError = err; if (alive) render() })
         }
     }
 
@@ -346,7 +356,8 @@ class ChatListActivity : Activity() {
             meName = me?.name?.ifBlank { me?.username ?: "" } ?: "",
             meInitial = (me?.name?.firstOrNull() ?: 'U').toString(),
             status = "متصل الآن",
-            rows = rows
+            rows = rows,
+            emptyText = if (listError.isNotBlank()) listError else if (chats.isEmpty()) "مفيش محادثات في chat_user_lists/" + Store.canon(Store.meName) else ""
         )
         content.addView(ChatListScreen.build(this, m, ChatListScreen.Handlers(
             onRow = { i ->
