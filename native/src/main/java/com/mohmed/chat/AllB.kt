@@ -57,7 +57,15 @@ class ChatRoomActivity : Activity() {
         setContentView(content)
         Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
         if (Store.meName.isBlank()) {
-            Store.myProfile { row -> if (row != null) { Store.meName = row.username; Store.presence(row.username, true) } }
+            Store.myProfile { row ->
+                if (row != null) {
+                    Store.meName = row.username
+                    Store.presence(row.username, true)
+                    CallRing.attach(this, row.username)
+                }
+            }
+        } else {
+            CallRing.attach(this, Store.meName)
         }
         loadPeerCard()
     }
@@ -187,6 +195,7 @@ class ChatRoomActivity : Activity() {
 class ProfileActivity : Activity() {
 
     private var me: UserRow? = null
+    private var meAvatarBmp: android.graphics.Bitmap? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -195,10 +204,23 @@ class ProfileActivity : Activity() {
         setContentView(content)
         Store.myProfile { row ->
             me = row
+            if (meAvatarBmp == null && row != null) {
+                meAvatarBmp = decodeAvatarB64(row.avatar)
+                if (meAvatarBmp == null) {
+                    Store.readChatUser(Store.canon(row.username)) { av, _ ->
+                        val b = decodeAvatarB64(av)
+                        if (b != null) {
+                            meAvatarBmp = b
+                            recreate()
+                        }
+                    }
+                }
+            }
             content.removeAllViews()
             val m = ProfileScreen.Model(
                 username = row?.username?.let { "@" + it } ?: "",
                 initial = (row?.name?.firstOrNull() ?: 'U').toString(),
+                avatar = meAvatarBmp,
                 appLockAvailable = false,
                 appLockOn = false
             )
@@ -221,19 +243,6 @@ class ProfileActivity : Activity() {
                         android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
                     }
                 })
-            }
-            if (isAdmin) {
-                // لوحة الأدمن زر مستقل فوق الكارت، والحفظ بيفضل حفظ
-                val adminBtn = NativeStyle.text(this, "لوحة الأدمن", 11f, 0xFFFFFFFF.toInt(), 900)
-                adminBtn.gravity = android.view.Gravity.CENTER
-                adminBtn.setPadding(NativeStyle.dpi(this, 18f), NativeStyle.dpi(this, 10f), NativeStyle.dpi(this, 18f), NativeStyle.dpi(this, 10f))
-                adminBtn.background = NativeStyle.DiagGradient(
-                    intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(this, 14f))
-                val alp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                alp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-                alp.topMargin = NativeStyle.dpi(this, 18f)
-                adminBtn.setOnClickListener { startActivity(Intent(this, AdminActivity::class.java)) }
-                (root as? FrameLayout)?.addView(adminBtn, alp)
             }
             root.findText(m.logoutLabel)?.setOnClickListener {
                 Store.signOut()

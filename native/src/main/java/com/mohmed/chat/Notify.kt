@@ -53,9 +53,61 @@ object Notify {
                 ctx.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
             }
         }
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            val uid = Store.uid() ?: return@addOnSuccessListener
-            Store.saveToken(uid, token)
+        saveTokenNow(0)
+    }
+
+    /** توكن الجهاز بيتكتب على الحساب في فايرستور. لو الحساب لسه بيتحمّل بنستنى لحد ما يجهز. */
+    fun saveTokenNow(tries: Int) {
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+                val uid = Store.uid()
+                if (uid != null) {
+                    Store.saveToken(uid, token)
+                } else {
+                    com.google.firebase.auth.FirebaseAuth.getInstance()
+                        .addAuthStateListener(object : com.google.firebase.auth.FirebaseAuth.AuthStateListener {
+                            override fun onAuthStateChanged(a: com.google.firebase.auth.FirebaseAuth) {
+                                val u = a.currentUser ?: return
+                                Store.saveToken(u.uid, token)
+                                a.removeAuthStateListener(this)
+                            }
+                        })
+                }
+            }
+            .addOnFailureListener {
+                if (tries < 3) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        runCatching { saveTokenNow(tries + 1) }
+                    }, 20000)
+                }
+            }
+    }
+
+    /** الإشعارات مقفوله من النظام؟ (إذن مرفوض أو القناه مقفوله) */
+    fun blocked(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return true
+        if (!androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = nm.getNotificationChannel(CH_MSG)
+            if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) return true
+        }
+        return false
+    }
+
+    /** بيفتح شاشة إعدادات إشعارات التطبيق. */
+    fun openSettings(ctx: Context) {
+        runCatching {
+            val i = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+            } else {
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.parse("package:" + ctx.packageName))
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
         }
     }
 }
@@ -63,8 +115,8 @@ object Notify {
 class MsgService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
-        val uid = Store.uid() ?: return
-        Store.saveToken(uid, token)
+        val uid = Store.uid()
+        if (uid != null) Store.saveToken(uid, token) else Notify.saveTokenNow(0)
     }
 
     override fun onMessageReceived(m: RemoteMessage) {
@@ -152,3 +204,4 @@ class MsgService : FirebaseMessagingService() {
         }
     }
 }
+

@@ -140,14 +140,29 @@ object ChatMedia {
         val ready = cache.get(k)
         if (ready != null) {
             fit(holder, img, ready, maxW, maxH)
+            attachOpen(ctx, holder, img, dataUrl)
             return holder
         }
         Thread {
             val b = decode(dataUrl)
             if (b != null) cache.put(k, b)
-            holder.post { if (b != null) fit(holder, img, b, maxW, maxH) }
+            holder.post {
+                if (b != null) {
+                    fit(holder, img, b, maxW, maxH)
+                    attachOpen(ctx, holder, img, dataUrl)
+                }
+            }
         }.start()
         return holder
+    }
+
+    /** اللمس بيفتح الصوره: بنحطها على الحاويه وعلى الصوره نفسها. */
+    private fun attachOpen(ctx: Context, holder: View, img: View, dataUrl: String) {
+        val tap = View.OnClickListener { open(ctx, dataUrl) }
+        holder.setOnClickListener(tap)
+        img.setOnClickListener(tap)
+        holder.isClickable = true
+        img.isClickable = true
     }
 
     private fun fit(holder: FrameLayout, img: RoundImg, b: Bitmap, maxW: Int, maxH: Int) {
@@ -169,7 +184,11 @@ object ChatMedia {
 
     /** فتح الصوره على الشاشه كلها، ولمسه تقفل. */
     fun open(ctx: Context, dataUrl: String) {
-        val b = decode(dataUrl) ?: return
+        val b = cache.get(key(dataUrl)) ?: decode(dataUrl)
+        if (b == null) {
+            android.widget.Toast.makeText(ctx, "مش قادر أفتح الصورة", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         val d = Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = FrameLayout(ctx)
         root.setBackgroundColor(Color.BLACK)
@@ -179,8 +198,14 @@ object ChatMedia {
         root.addView(iv, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.setOnClickListener { d.dismiss() }
+        root.isClickable = true
         d.setContentView(root)
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.BLACK))
         d.show()
+        d.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
     }
 
     /** معاينه قبل الإرسال زي مودال الويب: الصوره + إرسال/إلغاء. */

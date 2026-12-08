@@ -54,6 +54,13 @@ class NativeLoginActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // إذن المايك من أول فتحه، مش وقت المكالمه
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 23 &&
+                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 91)
+            }
+        }
         Auth.watch()
         if (Store.uid() != null) {
             startActivity(Intent(this, ChatListActivity::class.java))
@@ -283,13 +290,13 @@ class ChatListActivity : Activity() {
             if (!alive) return@resolveUsername
             Store.meName = uname
             if (uname.isBlank()) {
-                listError = "مش عارفين اسم المستخدم بتاع الحساب ده (uid: " + (Store.uid() ?: "?") + "). الملف users/<uid> مفيهوش username والمستند مش موجود في usernames كمان."
+                listError = "مش عارفين اسم المستخدم بتاع الحساب ده. سجّل خروج وادخل تاني."
                 render()
                 return@resolveUsername
             }
             Store.presence(uname, true)
             loadMeAvatar(uname)
-            listenIncomingCalls(uname)
+            CallRing.attach(this, uname)
             Store.listenChats(uname,
                 { list -> chats = list; if (alive) render() },
                 { err -> listError = err; if (alive) render() })
@@ -365,7 +372,8 @@ class ChatListActivity : Activity() {
             status = "متصل الآن",
             rows = rows,
             storyPeers = storyPeers,
-            emptyText = if (listError.isNotBlank()) listError else if (chats.isEmpty()) "مفيش محادثات في chat_user_lists/" + Store.canon(Store.meName) else ""
+            emptyText = listError,
+            notifBlocked = Notify.blocked(this)
         )
         content.addView(ChatListScreen.build(this, m, ChatListScreen.Handlers(
             onRow = { i ->
@@ -394,10 +402,95 @@ class ChatListActivity : Activity() {
             onMyStory = { openStory() },
             onPeerStory = { p ->
                 startActivity(Intent(this, StoryViewerActivity::class.java).putExtra("peer", p))
-            }
+            },
+            onNotifFix = { Notify.openSettings(this) }
         )))
     }
 }
 
 /** غرفة المحادثة النيتف: رسائل حقيقية وإرسال. */
 
+
+
+/** سبلاش: أيقونة التطبيق الحقيقيه + رسمة محادثات، وبيسأل إذن المايك بدري. */
+class SplashActivity : Activity() {
+    private var went = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // الأذونات بدري: الإشعارات والمايك قبل ما يشوف القايمه
+        runCatching { Notify.register(this) }
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 23 &&
+                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 91)
+            }
+        }
+        // التحميل بيمشي في الخلفيه والسبلاش ظاهر
+        runCatching { Auth.watch() }
+
+        val root = FrameLayout(this)
+        root.background = NativeStyle.DiagGradient(
+            intArrayOf(0xFF160D31.toInt(), 0xFF0A0620.toInt(), 0xFF030712.toInt()),
+            NativeStyle.dp(this, 0f)
+        )
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.gravity = Gravity.CENTER
+        root.addView(col, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        val icon = android.widget.ImageView(this)
+        val bmp = logo()
+        if (bmp != null) {
+            val rd = androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, bmp)
+            rd.cornerRadius = NativeStyle.dp(this, 26f)
+            icon.setImageDrawable(rd)
+        } else {
+            icon.setImageResource(R.drawable.app_icon)
+        }
+        col.addView(icon, LinearLayout.LayoutParams(NativeStyle.dpi(this, 96f), NativeStyle.dpi(this, 96f)))
+
+        val name = NativeStyle.text(this, "دردشة", 24f, 0xFFFFFFFF.toInt(), 900)
+        name.gravity = Gravity.CENTER
+        val nLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        nLp.topMargin = NativeStyle.dpi(this, 16f)
+        col.addView(name, nLp)
+
+        val art = com.mohmed.chat.nativeui.EmptyArt.view(this)
+        val aLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 180f), NativeStyle.dpi(this, 140f))
+        aLp.topMargin = NativeStyle.dpi(this, 18f)
+        col.addView(art, aLp)
+
+        val hint = NativeStyle.text(this, "بنجهّز شاشتك…", 11.5f, 0xFF8B93A7.toInt(), 600)
+        hint.gravity = Gravity.CENTER
+        val hLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        hLp.topMargin = NativeStyle.dpi(this, 14f)
+        col.addView(hint, hLp)
+
+        setContentView(root)
+        root.alpha = 0f
+        root.animate().alpha(1f).setDuration(260).start()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ go() }, 3000)
+    }
+
+    private fun logo(): Bitmap? = try {
+        val d = packageManager.getApplicationIcon(packageName)
+        val size = NativeStyle.dpi(this, 192f)
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        d.setBounds(0, 0, size, size)
+        d.draw(c)
+        b
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun go() {
+        if (went || isFinishing) return
+        went = true
+        val next = if (Store.uid() != null) ChatListActivity::class.java else NativeLoginActivity::class.java
+        startActivity(Intent(this, next))
+        finish()
+    }
+}

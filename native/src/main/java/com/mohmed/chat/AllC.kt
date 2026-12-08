@@ -206,3 +206,47 @@ class IncomingCallActivity : Activity() {
         super.onDestroy()
     }
 }
+
+
+
+/** مستمع المكالمات الوارده: واحد للتطبيق كله، بيقرا calls كلها ويفلتر بنفسه. */
+object CallRing {
+    private var shownId = ""
+    private var attached = false
+
+    fun attach(activity: android.app.Activity, me: String) {
+        if (attached || me.isBlank()) return
+        attached = true
+        val db = com.google.firebase.database.FirebaseDatabase
+            .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+            .getReference("calls")
+        db.addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
+                val mine = Store.canon(me)
+                for (c in snap.children) {
+                    val callee = c.child("callee").getValue(String::class.java) ?: continue
+                    if (callee != mine) continue
+                    val state = c.child("state").getValue(String::class.java) ?: continue
+                    if (state != "ringing") continue
+                    val id = c.key ?: continue
+                    if (id == shownId) continue
+                    shownId = id
+                    val caller = c.child("callerName").getValue(String::class.java)
+                        ?: c.child("caller").getValue(String::class.java) ?: "مستخدم"
+                    val i = android.content.Intent(activity, IncomingCallActivity::class.java).apply {
+                        putExtra("call_id", id)
+                        putExtra("caller_name", caller)
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    try {
+                        activity.startActivity(i)
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(activity, "مكالمة واردة من " + caller, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+
+            override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+        })
+    }
+}
