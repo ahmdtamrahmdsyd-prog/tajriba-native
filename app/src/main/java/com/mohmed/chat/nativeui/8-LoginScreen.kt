@@ -71,7 +71,7 @@ object LoginScreen {
             ctx, s.dp(ctx, 26f),
             fillSolid = s.LOGO_BG,
             strokeColor = s.LOGO_STROKE,
-            glowColor = 0x8F7C3AED.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 44f), glowSpread = -s.dp(ctx, 14f)
+            glowColor = 0x8F8B5CF6.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 44f), glowSpread = -s.dp(ctx, 14f)
         )
         if (logo != null) {
             val iv = RoundLogoView(ctx, logo, s.dp(ctx, 26f))
@@ -110,7 +110,7 @@ object LoginScreen {
         val tabOn = s.text(ctx, t.tabLogin, 12.5f, 0xFFFFFFFF.toInt(), 800)
         tabOn.background = NativeStyle.DiagGradient(
             intArrayOf(s.PURPLE, s.PURPLE_D), s.dp(ctx, 12f),
-            glowColor = 0xF27C3AED.toInt(), glowDy = s.dp(ctx, 12f), glowBlur = s.dp(ctx, 24f), glowSpread = -s.dp(ctx, 12f)
+            glowColor = 0xF28B5CF6.toInt(), glowDy = s.dp(ctx, 12f), glowBlur = s.dp(ctx, 24f), glowSpread = -s.dp(ctx, 12f)
         )
         val tabOff = s.text(ctx, t.tabRegister, 12.5f, s.TAB_OFF, 800)
         val tabOffLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 41f), 1f)
@@ -136,7 +136,7 @@ object LoginScreen {
         submit.background = NativeStyle.DiagGradient(
             intArrayOf(s.PURPLE, s.PURPLE_D, s.PURPLE_DD), s.dp(ctx, 16f),
             floatArrayOf(0f, 0.62f, 1f),
-            glowColor = 0xFF7C3AED.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 36f), glowSpread = -s.dp(ctx, 16f)
+            glowColor = 0xFF8B5CF6.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 36f), glowSpread = -s.dp(ctx, 16f)
         )
         val subLpBtn = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 52f))
         subLpBtn.topMargin = s.dpi(ctx, 18f)
