@@ -197,7 +197,7 @@ class ProfileActivity : Activity() {
                 alp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
                 alp.topMargin = NativeStyle.dpi(this, 18f)
                 adminBtn.setOnClickListener { startActivity(Intent(this, AdminActivity::class.java)) }
-                root.addView(adminBtn, alp)
+                (root as? FrameLayout)?.addView(adminBtn, alp)
             }
             root.findText(m.logoutLabel)?.setOnClickListener {
                 Store.signOut()
