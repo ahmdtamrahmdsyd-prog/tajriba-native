@@ -293,7 +293,7 @@ object Store {
             })
     }
 
-    fun listenChats(me: String, onData: (List<ChatRow>) -> Unit) {
+    fun listenChats(me: String, onData: (List<ChatRow>) -> Unit, onError: (String) -> Unit = {}) {
         val rt = rtdb()
         val merged = HashMap<String, ChatRow>()
         val publish = { onData(merged.values.sortedByDescending { it.lastTs }) }
@@ -317,9 +317,28 @@ object Store {
                         }
                         publish()
                     }
-                    override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+                    override fun onCancelled(e: com.google.firebase.database.DatabaseError) {
+                        onError("قراءة chat_user_lists/" + canon(me) + " مرفوضة: " + (e.message ?: "") + " (code " + e.code + ")")
+                    }
                 })
         }
+    }
+
+    /** اسم المستخدم بتاع الحساب المسجّل. لو users/<uid>.username فاضي بندوّر في usernames. */
+    fun resolveUsername(onResult: (String) -> Unit) {
+        val u = auth.currentUser ?: run { onResult(""); return }
+        db.collection("users").document(u.uid).get()
+            .addOnSuccessListener { d ->
+                val name = d.getString("username") ?: ""
+                if (name.isNotBlank()) { onResult(normalize(name)); return@addOnSuccessListener }
+                db.collection("usernames").whereEqualTo("uid", u.uid).limit(1).get()
+                    .addOnSuccessListener { qs ->
+                        val doc = qs.documents.firstOrNull()
+                        onResult(if (doc != null) normalize(doc.id) else "")
+                    }
+                    .addOnFailureListener { onResult("") }
+            }
+            .addOnFailureListener { onResult("") }
     }
 
     /** الحضور: online في chat_users مع onDisconnect يرجّعه false لو التطبيق اتقفل. */
