@@ -24,8 +24,8 @@ object CallsScreen {
 
     const val WHITE = 0xFFFFFFFF.toInt()
     const val INK = 0xFF0A0512.toInt()
-    const val BRAND_TOP = 0xFF8B5CF6.toInt()
-    const val BRAND_BOT = 0xFF6D28D9.toInt()
+    const val BRAND_TOP = 0xFFA78BFA.toInt()
+    const val BRAND_BOT = 0xFF7C3AED.toInt()
     const val LILAC = 0xFFD8B4FE.toInt()
     const val LILAC_SOFT = 0xFFE9D5FF.toInt()
     const val LILAC_TEXT = 0xFFEDE9FE.toInt()
@@ -67,8 +67,8 @@ object CallsScreen {
         // ===== لافتة البراند =====
         val chip = FrameLayout(ctx)
         chip.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 999f),
-            fillSolid = 0x1F8B5CF6,
-            strokeColor = 0x40A855F7,
+            fillSolid = 0x1FA78BFA,
+            strokeColor = 0x40C084FC,
             strokeWidthPx = NativeStyle.dp(ctx, 1f))
         val brand = NativeStyle.text(ctx, "دردشة", 12f, 0xBFD8B4FE.toInt(), 800)
         brand.letterSpacing = 0.18f
@@ -79,21 +79,21 @@ object CallsScreen {
         // ===== الأفاتار + الحلقتين =====
         val ring2 = View(ctx)
         ring2.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 999f),
-            strokeColor = 0x2EA855F7,
+            strokeColor = 0x2EC084FC,
             strokeWidthPx = NativeStyle.dp(ctx, 1.5f))
         root.addView(ring2, box(ctx, 216f, 216f, 87f, 166f, ring2))
 
         val ring1 = View(ctx)
         ring1.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 999f),
-            strokeColor = 0x59A855F7,
+            strokeColor = 0x59C084FC,
             strokeWidthPx = NativeStyle.dp(ctx, 2f))
         root.addView(ring1, box(ctx, 188f, 188f, 101f, 180f, ring1))
 
         val av = FrameLayout(ctx)
         av.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 999f),
             fillTop = BRAND_TOP, fillBottom = BRAND_BOT,
-            strokeColor = 0x66A855F7, strokeWidthPx = NativeStyle.dp(ctx, 2f),
-            glowColor = 0x8C8B5CF6.toInt(), glowDy = NativeStyle.dp(ctx, 18f),
+            strokeColor = 0x66C084FC, strokeWidthPx = NativeStyle.dp(ctx, 2f),
+            glowColor = 0x8CA78BFA.toInt(), glowDy = NativeStyle.dp(ctx, 18f),
             glowBlur = NativeStyle.dp(ctx, 48f), glowSpread = NativeStyle.dp(ctx, 4f))
         val initial = NativeStyle.text(ctx, m.initial, 56f, WHITE, 900)
         av.addView(initial, FrameLayout.LayoutParams(
@@ -142,8 +142,8 @@ object CallsScreen {
         val glass = glow == 0
         f.background = if (glass) {
             NativeStyle.Box(ctx, NativeStyle.dp(ctx, 999f),
-                fillSolid = if (active) 0x73FB7185 else 0x298B5CF6,
-                strokeColor = if (active) 0xCCFB7185.toInt() else 0x59A855F7,
+                fillSolid = if (active) 0x73FB7185 else 0x29A78BFA,
+                strokeColor = if (active) 0xCCFB7185.toInt() else 0x59C084FC,
                 strokeWidthPx = NativeStyle.dp(ctx, 1f),
                 glowColor = if (active) 0x59FB7185 else 0x33000000,
                 glowDy = NativeStyle.dp(ctx, 10f),
@@ -184,7 +184,7 @@ object CallsScreen {
             val h = r.height().toFloat()
             fill.shader = RadialGradient(
                 r.centerX(), r.top + h * 0.22f, w * 0.62f,
-                intArrayOf(0x618B5CF6, 0x38581C87, 0x000A0512),
+                intArrayOf(0x61A78BFA, 0x38581C87, 0x000A0512),
                 floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
             )
             fill.color = INK
@@ -195,7 +195,7 @@ object CallsScreen {
             val p2 = Paint(Paint.ANTI_ALIAS_FLAG)
             p2.shader = RadialGradient(
                 r.centerX(), r.bottom - r.height() * 0.06f, r.width() * 0.5f,
-                intArrayOf(0x4D7C3AED, 0x000A0512), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+                intArrayOf(0x4D8B5CF6, 0x000A0512), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
             )
             canvas.drawRect(r, p2)
         }
