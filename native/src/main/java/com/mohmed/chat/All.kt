@@ -267,7 +267,7 @@ class ChatRoomActivity : Activity() {
         peerName = intent.getStringExtra("peer_name").orEmpty().ifBlank { "المستخدم" }
         if (Store.uid() == null || chatId.isBlank()) { finish(); return }
         content = FrameLayout(this)
-        content.setBackgroundColor(ChatScreen.BG)
+        content.background = ChatPatternBg()
         setContentView(content)
         Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
     }
@@ -287,10 +287,13 @@ class ChatRoomActivity : Activity() {
         val root = ChatScreen.build(this, model)
         content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.findText(ChatScreen.ICON_BACK)?.setOnClickListener { finish() }
-        // أزرار مش متوصّلة لسه (مكالمة/سمة/حجب): بنخفيها لحد ما تشتغل
-        root.findText(ChatScreen.ICON_PHONE)?.visibility = View.GONE
-        root.findText(ChatScreen.ICON_PALETTE)?.visibility = View.GONE
-        root.findText(ChatScreen.ICON_BAN)?.visibility = View.GONE
+        // الشريط العلوي زي الويب: مكالمة + سمات + حظر
+        root.findText(ChatScreen.ICON_PALETTE)?.setOnClickListener {
+            startActivity(Intent(this, ThemeActivity::class.java))
+        }
+        root.findText(ChatScreen.ICON_PHONE)?.setOnClickListener {
+            Toast.makeText(this, "المكالمات لسه مش متاحة في النسخة دي", Toast.LENGTH_SHORT).show()
+        }
 
         val hint = root.findText(model.hint) ?: return
         val parent = hint.parent as? ViewGroup ?: return
@@ -533,4 +536,43 @@ class AdminActivity : Activity() {
         listener?.remove()
         super.onDestroy()
     }
+}
+
+/** خلفية المحادثة: تدرج بنفسجي داكن + نمط نقطي خفيف زي واتساب، البابلز تفضل مقروءة. */
+class ChatPatternBg : android.graphics.drawable.Drawable() {
+    private val base = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val tile = android.graphics.Bitmap.createBitmap(56, 56, android.graphics.Bitmap.Config.ARGB_8888)
+
+    init {
+        val c = android.graphics.Canvas(tile)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.color = 0x1FA78BFA
+        c.drawCircle(14f, 14f, 1.7f, p)
+        c.drawCircle(42f, 42f, 1.7f, p)
+        p.color = 0x12A78BFA
+        c.drawCircle(42f, 14f, 1.2f, p)
+        c.drawCircle(14f, 42f, 1.2f, p)
+    }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val r = bounds
+        if (r.isEmpty) return
+        val g = android.graphics.LinearGradient(
+            0f, r.top.toFloat(), 0f, r.bottom.toFloat(),
+            intArrayOf(0xFF150E2A.toInt(), 0xFF0A0713.toInt(), 0xFF07060F.toInt()),
+            floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP
+        )
+        base.shader = g
+        canvas.drawRect(r, base)
+        val sp = android.graphics.Paint()
+        sp.shader = android.graphics.BitmapShader(
+            tile, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT
+        )
+        canvas.drawRect(r, sp)
+    }
+
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
 }
