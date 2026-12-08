@@ -30,11 +30,18 @@ object Update {
 
     private var busy = false
 
-    private fun installedVersion(ctx: Activity): Int = try {
-        @Suppress("DEPRECATION")
-        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionCode
+    private fun installedAt(ctx: Activity): Long = try {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
     } catch (e: Exception) {
-        1
+        0L
+    }
+
+    /** وقت نشر الإصدار على جيت هب: بنقارنه بوقت آخر تحديث للتطبيق، فمش محتاجين رقم نسخه في البيلد. */
+    private fun publishedAt(iso: String): Long = try {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US)
+        fmt.parse(iso.replace("Z", "+0000"))?.time ?: 0L
+    } catch (e: Exception) {
+        0L
     }
 
     fun checkQuietly(ctx: Activity) {
@@ -43,6 +50,7 @@ object Update {
         Thread {
             var tag = ""
             var url = ""
+            var pub = ""
             try {
                 val c = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
                 c.connectTimeout = 6000
@@ -52,14 +60,17 @@ object Update {
                 c.disconnect()
                 tag = Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1).orEmpty()
                 url = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.apk)\"").find(body)?.groupValues?.get(1).orEmpty()
+                pub = Regex("\"published_at\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1).orEmpty()
             } catch (e: Exception) {
                 busy = false
                 return@Thread
             }
             val num = tag.removePrefix("native-").toIntOrNull() ?: 0
             val skipped = ctx.getSharedPreferences(PREF, 0).getInt(SKIP, 0)
-            val have = installedVersion(ctx)
-            val newer = num > have && num > skipped && url.isNotBlank()
+            val pubMs = publishedAt(pub)
+            // أحدث لو اتنشر بعد آخر تحديث للتطبيق على الجهاز، ومش نسخه اتخطّت قبل كده
+            val newer = num > 0 && num > skipped && url.isNotBlank() &&
+                pubMs > 0L && pubMs > installedAt(ctx) + 120000L
             busy = false
             if (!newer) return@Thread
             ctx.runOnUiThread { runCatching { ask(ctx, num, url) } }
