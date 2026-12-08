@@ -1,6 +1,8 @@
 package com.mohmed.chat
 
+import android.app.Activity
 import android.content.Context
+import android.view.View
 import android.media.AudioManager
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
