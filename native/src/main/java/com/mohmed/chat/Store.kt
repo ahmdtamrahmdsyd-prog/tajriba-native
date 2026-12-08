@@ -583,6 +583,47 @@ object Store {
             })
     }
 
+    /** كاش التحميل المسبق: القايمه وصور وتوثيق الأصحاب، بيتعمّر في السبلا ش قبل ما القايمه تفتح */
+    object Warm {
+        @Volatile var chats: List<ChatRow>? = null
+        @Volatile var meAvatar: android.graphics.Bitmap? = null
+        @Volatile var peers: MutableMap<String, Pair<android.graphics.Bitmap?, Boolean>> =
+            java.util.concurrent.ConcurrentHashMap()
+        @Volatile var done = false
+    }
+
+    fun decodeAvatarData(raw: String?): android.graphics.Bitmap? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            val b64 = if (raw.contains(",")) raw.substringAfter(",") else raw
+            val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (e: Exception) { null }
+    }
+
+    /** بيحمّل القايمه وصورها قبل ما شاشة المحادثات تفتح، وبيبلّغ لما الكل يبقى جاهز. */
+    fun warm(me: String, onDone: () -> Unit = {}) {
+        if (Warm.done) { onDone(); return }
+        val pending = java.util.concurrent.atomic.AtomicInteger(0)
+        val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+        val finish = {
+            if (finished.compareAndSet(false, true)) { Warm.done = true; onDone() }
+        }
+        runCatching { readChatUser(canon(me)) { av, _ -> Warm.meAvatar = decodeAvatarData(av) } }
+        listenChats(me, { list ->
+            Warm.chats = list
+            for (row in list) {
+                if (Warm.peers.containsKey(row.peerUid)) continue
+                pending.incrementAndGet()
+                readChatUser(canon(row.peerUid)) { av, ver ->
+                    Warm.peers[row.peerUid] = Pair(decodeAvatarData(av), ver)
+                    if (pending.decrementAndGet() <= 0) finish()
+                }
+            }
+            if (pending.get() <= 0) finish()
+        }, { finish() })
+    }
+
     fun listenChats(me: String, onData: (List<ChatRow>) -> Unit, onError: (String) -> Unit = {}) {
         val rt = rtdb()
         val merged = HashMap<String, ChatRow>()

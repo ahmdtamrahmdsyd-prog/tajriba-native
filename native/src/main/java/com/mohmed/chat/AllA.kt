@@ -341,6 +341,13 @@ class ChatListActivity : Activity() {
         content = FrameLayout(this)
         content.setBackgroundColor(0xFF030712.toInt())
         setContentView(content)
+        // اللي اتحمّل في السبلا ش بيظهر في أول فريم على طول
+        Store.Warm.chats?.let { if (chats.isEmpty()) chats = it }
+        Store.Warm.meAvatar?.let { if (meAvatar == null) meAvatar = it }
+        if (Store.Warm.peers.isNotEmpty()) {
+            peerInfo.putAll(Store.Warm.peers)
+            peerTried.addAll(Store.Warm.peers.keys)
+        }
         Auth.watch()
         Notify.register(this)
         Flags.load(this) { if (alive) render() }
@@ -486,6 +493,7 @@ class ChatListActivity : Activity() {
 class SplashActivity : Activity() {
     private var went = false
     private var prog = 0f
+    @Volatile private var warmDone = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -565,13 +573,35 @@ class SplashActivity : Activity() {
         root.animate().alpha(1f).setDuration(260).start()
 
         runCatching { Store.myProfile { r -> if (r != null && Store.meName.isBlank()) Store.meName = r.username } }
+        // التحميل المسبق: القايمه والصور ومستندات الشكل بتتجهز والسبلا ش ظاهر.
+        // بنستنى الدخول يخلص الأول، وبنجرّب كذا مره قبل ما نسيب الحرس يعدّي.
+        runCatching {
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            var tries = 0
+            lateinit var tryWarm: Runnable
+            tryWarm = Runnable {
+                if (warmDone) return@Runnable
+                Store.resolveUsername { uname ->
+                    if (uname.isNotBlank()) {
+                        Store.meName = uname
+                        Store.warm(uname) { warmDone = true }
+                    } else {
+                        tries++
+                        if (tries < 10) h.postDelayed(tryWarm, 250L) else warmDone = true
+                    }
+                }
+            }
+            h.postDelayed(tryWarm, 120L)
+        }
         val started = android.os.SystemClock.elapsedRealtime()
         val ui = android.os.Handler(android.os.Looper.getMainLooper())
         val step = object : Runnable {
             override fun run() {
                 var p = 0.10f
-                if (Store.uid() != null) p = 0.55f
-                if (Store.uid() != null && Store.meName.isNotBlank()) p = 1f
+                if (Store.uid() != null) p = 0.45f
+                if (Store.uid() != null && Store.meName.isNotBlank()) p = 0.65f
+                if (Store.Warm.chats != null) p = 0.85f
+                if (warmDone) p = 1f
                 if (p > prog) {
                     prog = p
                     fillBar.layoutParams = FrameLayout.LayoutParams(
@@ -582,7 +612,8 @@ class SplashActivity : Activity() {
                 else Layout.text("splash.loading", "بنجيب بياناتك…")
                 val el = android.os.SystemClock.elapsedRealtime() - started
                 // الحرس: الشبكه البطيئه ما تعلّقش المستخدم (6 ثواني بالكتير)، ومن غير حساب على طول للدخول
-                if (prog >= 1f || el > 6000L) { go(); return }
+                // بنطلع لما كل حاجه تبقى جاهزه، وبعد أقل مده معقوله، وحرس للشبكه البطيئه
+                if ((prog >= 1f && el >= 900L) || el > 5000L) { go(); return }
                 ui.postDelayed(this, 90L)
             }
         }
