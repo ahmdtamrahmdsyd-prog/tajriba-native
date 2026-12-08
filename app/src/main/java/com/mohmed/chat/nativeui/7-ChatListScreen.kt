@@ -455,7 +455,8 @@ object ChatListScreen {
         val card = LinearLayout(ctx)
         card.orientation = LinearLayout.HORIZONTAL
         card.gravity = Gravity.CENTER_VERTICAL
-        card.setPadding(s.dpi(ctx, 14f), s.dpi(ctx, 12f), s.dpi(ctx, 14f), s.dpi(ctx, 12f))
+        // 72 - (10+10) = 52 = ارتفاع الأفاتار بالظبط، فمفيش قص ولا تزحلق
+        card.setPadding(s.dpi(ctx, 14f), s.dpi(ctx, 10f), s.dpi(ctx, 14f), s.dpi(ctx, 10f))
         // صف مسطح زي واتساب: من غير كارت ولا وميض أبيض، ريبـل بس
         card.background = android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x24FFFFFF), null, null
