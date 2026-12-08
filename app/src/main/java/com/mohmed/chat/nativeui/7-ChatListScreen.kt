@@ -248,12 +248,23 @@ object ChatListScreen {
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         nameRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         if (m.meVerified && Layout.flag("chat_list.header.show_badge", true)) {
-            val badgeDp = Layout.num("chat_list.header.badge_dp", 15f)
-            val badge = VerifiedBadge(ctx, s.dpi(ctx, badgeDp), ChatScreen.BADGE)
-            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, badgeDp), s.dpi(ctx, badgeDp))
-            bLp.marginStart = s.dpi(ctx, Layout.num("chat_list.header.badge_gap_dp", 6f))
-            bLp.gravity = Gravity.CENTER_VERTICAL
-            nameRow.addView(badge, bLp)
+            // العلامه جلايف من فونت الأيقونات، وكل حاجه فيها من مستند الشكل
+            val bSize = Layout.num("chat_list.header.badge.size_sp", 15f)
+            val bBadge = s.iconView(
+                ctx,
+                Layout.text("chat_list.header.badge.icon", "\uF058"),
+                bSize,
+                Layout.color("chat_list.header.badge.color", ChatScreen.BADGE)
+            )
+            val bBox = bSize + 4f
+            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, bBox), s.dpi(ctx, bBox))
+            bLp.marginStart = s.dpi(ctx, Layout.num("chat_list.header.badge.gap_dp", 6f))
+            bLp.gravity = when (Layout.text("chat_list.header.badge.vertical_align", "center")) {
+                "top" -> Gravity.TOP
+                "bottom" -> Gravity.BOTTOM
+                else -> Gravity.CENTER_VERTICAL
+            }
+            nameRow.addView(bBadge, bLp)
         }
         val name = s.text(ctx, m.meName, Layout.num("chat_list.header.name_sp", 18f), 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
