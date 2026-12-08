@@ -311,6 +311,29 @@ object ChatMedia {
         }
         view.setOnClickListener(tap)
         holder.setOnClickListener(tap)
+        // السحب على الموجه: بيتنقل على نفس المشغل، ولو لسه مش شغال بيبدأ من المكان ده
+        view.onSeek = { f ->
+            val ex = player
+            if (ex != null && playingKey == k) {
+                val total = if (ex.duration > 0) ex.duration else (dur * 1000L)
+                if (total > 0) {
+                    ex.seekTo((total * f).toLong())
+                    view.progress = f
+                }
+            } else {
+                tap.onClick(view)
+                view.postDelayed({
+                    val ex2 = player
+                    if (ex2 != null && playingKey == k) {
+                        val total = if (ex2.duration > 0) ex2.duration else (dur * 1000L)
+                        if (total > 0) {
+                            ex2.seekTo((total * f).toLong())
+                            view.progress = f
+                        }
+                    }
+                }, 400L)
+            }
+        }
         return holder
     }
 

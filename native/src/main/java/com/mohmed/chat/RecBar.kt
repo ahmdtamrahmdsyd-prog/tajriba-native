@@ -191,6 +191,10 @@ class VoiceBubbleView(
     var error: Boolean = false
         set(v) { field = v; invalidate() }
 
+    /** السحب بالإصبع على الموجه بيتنقل على نفس المشغل */
+    var onSeek: ((Float) -> Unit)? = null
+    private var dragging = false
+
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
     private val tri = Path()
@@ -205,6 +209,46 @@ class VoiceBubbleView(
             heights[i] = 0.25f + v * 0.75f
         }
         setOnClickListener { onTap() }
+    }
+
+    private fun waveBox(): FloatArray {
+        val play = NativeStyle.dp(context, 34f)
+        val pad = NativeStyle.dp(context, 2f)
+        val left = pad
+        val right = width - pad - play - NativeStyle.dp(context, 8f)
+        return floatArrayOf(left, right, width - pad - play)
+    }
+
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        val b = waveBox()
+        val left = b[0]
+        val right = b[1]
+        val circleStart = b[2]
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && e.x >= circleStart) return false
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && e.x < left - NativeStyle.dp(context, 4f)) return false
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                dragging = true
+                parent?.requestDisallowInterceptTouchEvent(true)
+                applySeek(e.x, left, right)
+            }
+            android.view.MotionEvent.ACTION_MOVE -> if (dragging) applySeek(e.x, left, right)
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                if (dragging) {
+                    applySeek(e.x, left, right)
+                    dragging = false
+                }
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+        }
+        return dragging || e.actionMasked == android.view.MotionEvent.ACTION_UP
+    }
+
+    private fun applySeek(x: Float, left: Float, right: Float) {
+        if (right <= left) return
+        val f = ((x - left) / (right - left)).coerceIn(0f, 1f)
+        progress = f
+        onSeek?.invoke(f)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -282,6 +326,21 @@ class VoiceBubbleView(
             r.set(x, top, x + bw, top + bh)
             p.color = if (i < played) 0xFFA78BFA.toInt() else if (mine) 0x66FFFFFF else 0x55334155
             canvas.drawRoundRect(r, bw / 2f, bw / 2f, p)
+        }
+
+        // خط التقدم: مسار خافت وجزء متشغل أبيض
+        val lineH = NativeStyle.dp(context, 2.5f)
+        val lineY = waveTop + waveH + NativeStyle.dp(context, 5f)
+        p.style = Paint.Style.FILL
+        p.color = if (mine) 0x33FFFFFF else 0x55334155
+        r.set(left, lineY, right, lineY + lineH)
+        canvas.drawRoundRect(r, lineH / 2f, lineH / 2f, p)
+        val doneW = left + (right - left) * progress.coerceIn(0f, 1f)
+        if (doneW > left + 0.5f) {
+            p.color = Color.WHITE
+            r.set(left, lineY, doneW, lineY + lineH)
+            canvas.drawRoundRect(r, lineH / 2f, lineH / 2f, p)
+            canvas.drawCircle(doneW, lineY + lineH / 2f, NativeStyle.dp(context, 3.6f), p)
         }
 
         // المده تحت الموجه
