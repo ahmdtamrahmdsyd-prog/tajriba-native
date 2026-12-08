@@ -27,7 +27,7 @@ object ChatListScreen {
     const val HEAD_BTN_ICON = 0xFFC4B5FD.toInt()
     const val STORIES_BG = 0x66020617.toInt()      // slate-950/40
     const val STORIES_LINE = 0x801E293B.toInt()    // slate-800/50
-    const val STORY_RING = 0xFF7C3AED.toInt()
+    const val STORY_RING = 0xFF8B5CF6.toInt()
     const val STORY_BG = 0xFF0F172A.toInt()
     const val PEER_RING = 0xFFEC4899.toInt()   // border-pink-500
     const val STORY_LABEL = 0xFFCBD5E1.toInt()
@@ -111,7 +111,7 @@ object ChatListScreen {
         // أفاتار حسابي 46×46 — box-shadow:0 8px 20px rgba(37,99,235,.35) + border:1px rgba(147,197,253,.35)
         val av = s.text(ctx, m.meInitial, 16f, 0xFFFFFFFF.toInt(), 900)
         av.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF6D28D9.toInt()), s.dp(ctx, 16f),
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
             glowColor = 0x592563EB, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
         )
         val avFrame = FrameLayout(ctx)
@@ -293,7 +293,7 @@ object ChatListScreen {
 
         val searchBtn = s.iconView(ctx, "\uF002", 13f, 0xFFFFFFFF.toInt())
         searchBtn.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
             glowColor = 0x593B82F6, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
         )
         searchWrap.addView(searchBtn, LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f)))
@@ -345,7 +345,7 @@ object ChatListScreen {
         // ===== زرار + العائم =====
         val fab = s.iconView(ctx, "\u002B", 20f, 0xFFFFFFFF.toInt())
         fab.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
             glowColor = 0x593B82F6, glowDy = 0f, glowBlur = s.dp(ctx, 20f), glowSpread = 0f
         )
         val fabLp = FrameLayout.LayoutParams(s.dpi(ctx, 56f), s.dpi(ctx, 56f))
@@ -373,7 +373,7 @@ object ChatListScreen {
 
         // الأفاتار على اليمين (RTL): بنضيفه الأول في تخطيط LTR ونظبط الأوزان
         val av = FrameLayout(ctx)
-        av.background = NativeStyle.Box(ctx, s.dp(ctx, 16f), fillSolid = 0xFF6D28D9.toInt(), strokeColor = ROW_AV_LINE)
+        av.background = NativeStyle.Box(ctx, s.dp(ctx, 16f), fillSolid = 0xFF7C3AED.toInt(), strokeColor = ROW_AV_LINE)
         val avBitmap = r.avatar ?: runCatching {
             android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.app_icon)
         }.getOrNull()
