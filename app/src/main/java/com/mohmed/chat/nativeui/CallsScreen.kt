@@ -54,6 +54,8 @@ object CallsScreen {
     fun build(ctx: Context, m: Model): View {
         val root = FrameLayout(ctx)
         root.setBackgroundColor(INK)
+        // إحداثيات مطلقة بـleftMargin: لازم اتجاه LTR وإلا كل العناصر تتزق على اليمين
+        root.layoutDirection = View.LAYOUT_DIRECTION_LTR
         root.clipChildren = false
 
         // ===== خلفيه: توهج بنفسجى فوق وتحت =====
