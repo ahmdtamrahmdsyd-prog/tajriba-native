@@ -18,6 +18,9 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.google.firebase.firestore.FirebaseFirestore
+import android.widget.CompoundButton
+import android.widget.Switch
 import android.widget.Toast
 import com.mohmed.chat.nativeui.ChatListScreen
 import com.mohmed.chat.nativeui.ChatScreen
