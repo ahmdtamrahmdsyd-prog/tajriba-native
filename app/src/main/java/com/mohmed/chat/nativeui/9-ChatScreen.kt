@@ -22,7 +22,7 @@ object ChatScreen {
     const val HDR_BG = 0xF2030712.toInt()          // rgba(3,7,18,.95)
     const val HDR_LINE = 0xCC1E293B.toInt()        // slate-800/80
     const val BACK_BG = 0xCC0F172A.toInt()         // slate-900/80
-    const val AV_LINE = 0x4D60A5FA.toInt()         // rgba(96,165,250,.3)
+    const val AV_LINE = 0x4DA78BFA.toInt()         // brand purple
     const val AV_BG = 0xFF8B5CF6.toInt()           // bg-blue-600 fallback
     const val STATUS = 0xFFCBD5E1.toInt()          // slate-300
     const val ONLINE = 0xFF34D399.toInt()
@@ -61,6 +61,7 @@ object ChatScreen {
     const val ICON_CLIP = "\uF0C6"      // paperclip
     const val ICON_SMILE = "\uF118"     // face-smile (regular)
     const val ICON_MIC = "\uF130"
+    const val ICON_SEND = "\uF1D8"
     const val ICON_CHECK = "\uF00C"
     const val ICON_CHECKS = "\uF560"
     const val ICON_AWARD = "\uF559"
@@ -81,6 +82,7 @@ object ChatScreen {
         val online: Boolean = false,
         val verified: Boolean = false,
         val blocked: Boolean = false,
+        val blockedNotice: String = "تم حظر هذا المستخدم. لا يمكنك التواصل معه.",
         val avatar: Bitmap? = null,
         val initial: String = "U",
         val dayLabel: String = "النهاردة",
@@ -141,6 +143,8 @@ object ChatScreen {
         hdr.orientation = LinearLayout.HORIZONTAL
         hdr.gravity = Gravity.CENTER_VERTICAL
         hdr.setPadding(dp(ctx, 12f), dp(ctx, 8f), dp(ctx, 12f), dp(ctx, 8f))
+        // ترتيب واتساب العربي: الأزرار (حظر/سمات/مكالمة) على الشمال، والاسم+الصوره+الرجوع على اليمين
+        hdr.layoutDirection = View.LAYOUT_DIRECTION_LTR
         hdr.background = object : android.graphics.drawable.Drawable() {
             private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             override fun draw(c: android.graphics.Canvas) {
@@ -215,13 +219,14 @@ object ChatScreen {
         val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 15f))
         nameCol.addView(statusRow, sLp)
         // الصفحه: النقطه الأولي في الـRTL يعني على اليمين، والنص على شمالها
-        val st = line(ctx, m.status, 10f, if (m.online) ONLINE else OFFLINE, 400, 15f)
-        val stLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        stLp.marginEnd = dp(ctx, 4f)
-        statusRow.addView(st, stLp)
+        statusRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
         val dot = View(ctx)
         dot.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 4f), fillSolid = if (m.online) ONLINE else OFFLINE)
-        statusRow.addView(dot, LinearLayout.LayoutParams(dp(ctx, 8f), dp(ctx, 8f)))
+        val dLp = LinearLayout.LayoutParams(dp(ctx, 8f), dp(ctx, 8f))
+        dLp.marginEnd = dp(ctx, 4f)
+        statusRow.addView(dot, dLp)
+        val st = line(ctx, m.status, 10f, if (m.online) ONLINE else OFFLINE, 400, 15f)
+        statusRow.addView(st, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // الأفاتار 40×40 (صوره المستخدم الحقيقيه)
         val avFrame = FrameLayout(ctx)
@@ -300,6 +305,14 @@ object ChatScreen {
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
         col.addView(comp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 67f)))
+        if (m.blocked) {
+            comp.visibility = View.GONE
+            val notice = NativeStyle.text(ctx, m.blockedNotice, 11.5f, 0xFFFCA5A5.toInt(), 700)
+            notice.gravity = Gravity.CENTER
+            notice.background = NativeStyle.Box(ctx, 0f, fillSolid = 0xFF2A1216.toInt(),
+                strokeColor = 0x66F87171, strokeWidthPx = dp(ctx, 1f))
+            col.addView(notice, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 58f)))
+        }
 
         // ترتيب الويب: إرفاق يمين، إيموجي، مايك شمال — بنرسم LTR عشان المايك يقف شمال
         comp.layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -308,7 +321,7 @@ object ChatScreen {
         val mic = NativeStyle.iconView(ctx, ICON_MIC, 14f, 0xFFFFFFFF.toInt())
         mic.background = NativeStyle.DiagGradient(
             intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 16f),
-            glowColor = 0xF22563EB.toInt(), glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
+            glowColor = 0x598B5CF6, glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
         )
         comp.addView(mic, LinearLayout.LayoutParams(dp(ctx, 46f), dp(ctx, 46f)))
 
@@ -316,7 +329,7 @@ object ChatScreen {
         smile.typeface = NativeStyle.faRegular(ctx)
         smile.background = NativeStyle.DiagGradient(
             intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 16f),
-            glowColor = 0xF22563EB.toInt(), glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
+            glowColor = 0x598B5CF6, glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
         )
         val smLp = LinearLayout.LayoutParams(dp(ctx, 46f), dp(ctx, 46f))
         smLp.marginStart = dp(ctx, 9f)
@@ -412,7 +425,10 @@ object ChatScreen {
         if (m.text.isNotBlank()) {
             val txt = line(ctx, m.text, 13.5f, if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT, 500, 21.94f, nudge = -1.5f)
             txt.maxWidth = dp(ctx, 262f)
-            txt.gravity = Gravity.RIGHT
+            // العربي بيبدأ من يمين الفقاعه، والسطر التاني بيكمّل من اليمين برضه
+            txt.gravity = Gravity.RIGHT or Gravity.TOP
+            txt.textAlignment = View.TEXT_ALIGNMENT_RIGHT
+            txt.textDirection = View.TEXT_DIRECTION_RTL
             bub.addView(txt, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 

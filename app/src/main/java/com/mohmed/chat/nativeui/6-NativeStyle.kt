@@ -163,7 +163,7 @@ object NativeStyle {
             // 900x620 at 88% 112%
             g2.shader = RadialGradient(
                 0f, 0f, 1f,
-                intArrayOf(0x1738BDF8, 0x0038BDF8),
+                intArrayOf(0x17A78BFA, 0x00A78BFA),
                 floatArrayOf(0f, 0.58f),
                 Shader.TileMode.CLAMP
             )
@@ -354,3 +354,4 @@ object NativeStyle {
     fun verticalGradient(ctx: Context, top: Int, bottom: Int, radius: Float, stroke: Int?): Drawable =
         Box(ctx, radius, top, bottom, null, stroke)
 }
+

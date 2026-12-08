@@ -28,7 +28,7 @@ object ProfileScreen {
     const val AV_LINE = 0x80A78BFA.toInt()      // border-blue-400/50 → #8b5cf6
     const val CAM_TOP = 0xFFA78BFA.toInt()      // neon-btn 135deg
     const val CAM_BOT = 0xFF8B5CF6.toInt()
-    const val CAM_GLOW = 0x1A3B82F6.toInt()     // shadow rgba(59,130,246,.35)
+    const val CAM_GLOW = 0x1AA78BFA.toInt()     // brand purple glow
     const val FIELD_BG = 0xFF0F172A.toInt()     // bg-slate-900
     const val FIELD_LINE = 0xFF1E293B.toInt()   // border-slate-800
     const val HINT = 0xFF64748B.toInt()         // placeholder
@@ -46,6 +46,9 @@ object ProfileScreen {
 
     const val ICON_XMARK = "\uF00D"
     const val ICON_CAMERA = "\uF030"
+
+    private var sx = 1f
+    private var sy = 1f
 
     const val CARD_W = 358f
     const val CARD_H = 525f
@@ -68,9 +71,9 @@ object ProfileScreen {
     private fun dp(ctx: Context, v: Float): Int = NativeStyle.dpi(ctx, v)
 
     private fun place(v: View, w: Float, h: Float, x: Float, y: Float): FrameLayout.LayoutParams =
-        FrameLayout.LayoutParams(w.toInt(), h.toInt()).apply {
-            leftMargin = x.toInt()
-            topMargin = y.toInt()
+        FrameLayout.LayoutParams((w * sx).toInt(), (h * sy).toInt()).apply {
+            leftMargin = (x * sx).toInt()
+            topMargin = (y * sy).toInt()
         }
 
     private fun label(
@@ -117,6 +120,9 @@ object ProfileScreen {
         val dm = ctx.resources.displayMetrics
         val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
         val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
+        // الكارت بياخد عرض الشاشه الحقيقي، فالمحتوى بيتقاس بنفس النسبه (مش 358 ثابته)
+        sx = cardW.toFloat() / dp(ctx, CARD_W).toFloat()
+        sy = cardH.toFloat() / dp(ctx, CARD_H).toFloat()
         root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // زر الإغلاق: absolute top-5 left-5
@@ -225,3 +231,4 @@ object ProfileScreen {
         return root
     }
 }
+

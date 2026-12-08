@@ -104,7 +104,7 @@ object MediaConfirmScreen {
 
             val ic = NativeStyle.iconView(
                 ctx, if (it.video) ICON_VIDEO else ICON_IMAGE, 14f,
-                if (it.video) 0xFFA78BFA.toInt() else 0xFF60A5FA.toInt()
+                if (it.video) 0xFFA78BFA.toInt() else 0xFFA78BFA.toInt()
             )
             row.addView(ic, box(ctx, 24f, 24f, 226f, 14f, ic))
 
@@ -149,7 +149,7 @@ object MediaConfirmScreen {
             r.set(bounds)
             fill.shader = RadialGradient(
                 r.centerX(), r.centerY() * 0.95f, r.width() * 0.85f,
-                intArrayOf(0x3D1D4ED8, 0x140A0512, 0xFF030712.toInt()),
+                intArrayOf(0x3D8B5CF6, 0x140A0512, 0xFF030712.toInt()),
                 floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
             )
         }
@@ -161,3 +161,4 @@ object MediaConfirmScreen {
         override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
     }
 }
+

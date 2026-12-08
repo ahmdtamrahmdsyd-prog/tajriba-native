@@ -103,13 +103,14 @@ object ThemeScreen {
 
     /** معامل تصغير أفقي: الكارت بيتقصر على الشاشات الضيقه فالمحتوى يتصغّر معاه. */
     private var sx = 1f
+    private var sy = 1f
 
     private fun dp(ctx: Context, v: Float): Int = NativeStyle.dpi(ctx, v)
 
     private fun place(v: View, w: Float, h: Float, x: Float, y: Float): FrameLayout.LayoutParams =
-        FrameLayout.LayoutParams((w * sx).toInt(), h.toInt()).apply {
+        FrameLayout.LayoutParams((w * sx).toInt(), (h * sy).toInt()).apply {
             leftMargin = (x * sx).toInt()
-            topMargin = y.toInt()
+            topMargin = (y * sy).toInt()
         }
 
     private fun label(ctx: Context, s: CharSequence, size: Float, color: Int, weight: Int,
@@ -237,6 +238,8 @@ object ThemeScreen {
         val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
         sx = cardW.toFloat() / dp(ctx, CARD_W).toFloat()
         val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
+        // الكارت بيتصغّر على الشاشات الأصغر، فالمحتوى لازم يتصغّر معاه بنفس النسبه
+        sy = cardH.toFloat() / dp(ctx, CARD_H).toFloat()
         root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // ===== الهيدر =====
@@ -517,3 +520,4 @@ object ThemeScreen {
         return root
     }
 }
+
