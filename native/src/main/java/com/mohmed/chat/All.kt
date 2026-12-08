@@ -1,3 +1,33 @@
+    /** مكالمة واردة: بنسمع عقدة calls في الريال تايم (فايرستور بيمنع القراءة هناك). */
+    private fun listenIncomingCalls(uname: String) {
+        if (callsListening) return
+        callsListening = true
+        com.google.firebase.database.FirebaseDatabase.getInstance()
+            .getReference("calls")
+            .orderByChild("callee").equalTo(uname)
+            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
+                    for (child in snap.children) {
+                        val state = child.child("state").getValue(String::class.java) ?: continue
+                        if (state != "ringing") continue
+                        val id = child.key ?: continue
+                        if (id == shownCallId) continue
+                        shownCallId = id
+                        val caller = child.child("callerName").getValue(String::class.java)
+                            ?: child.child("caller").getValue(String::class.java) ?: "مستخدم"
+                        try {
+                            startActivity(Intent(this@ChatListActivity, IncomingCallActivity::class.java).apply {
+                                putExtra("call_id", id)
+                                putExtra("caller_name", caller)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            })
+                        } catch (e: Exception) { }
+                    }
+                }
+                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+            })
+    }
+
 package com.mohmed.chat
 
 import android.app.Activity
@@ -193,7 +223,7 @@ class ChatListActivity : Activity() {
     private var alive = true
     private var me: UserRow? = null
     private var chats: List<ChatRow> = emptyList()
-    private var callsReg: com.google.firebase.firestore.ListenerRegistration? = null
+    private var callsListening = false
     private var shownCallId: String? = null
     private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
 
@@ -779,7 +809,8 @@ class IncomingCallActivity : Activity() {
     private fun finishCall(state: String) {
         try { ringtone?.stop() } catch (e: Exception) { }
         if (callId.isNotBlank()) {
-            Store.db.collection("calls").document(callId).update("state", state)
+            com.google.firebase.database.FirebaseDatabase.getInstance()
+                .getReference("calls").child(callId).child("state").setValue(state)
         }
         if (state == "accepted") {
             Toast.makeText(this, "الصوت في المكالمة لسه مش متاح في النسخة دي", Toast.LENGTH_LONG).show()
