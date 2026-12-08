@@ -16,7 +16,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.mohmed.chat.R
-import com.mohmed.chat.Layout
 import com.mohmed.chat.Theme
 
 /**
@@ -105,7 +104,7 @@ object ChatListScreen {
         val hdr = LinearLayout(ctx)
         hdr.orientation = LinearLayout.HORIZONTAL
         hdr.gravity = Gravity.CENTER_VERTICAL
-        hdr.setPadding(s.dpi(ctx, Layout.num("chat_list.header.pad_x_dp", 16f)), s.dpi(ctx, Layout.num("chat_list.header.pad_y_dp", 9f)), s.dpi(ctx, Layout.num("chat_list.header.pad_x_dp", 16f)), s.dpi(ctx, Layout.num("chat_list.header.pad_y_dp", 9f)))
+        hdr.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 9f), s.dpi(ctx, 16f), s.dpi(ctx, 9f))
         hdr.background = NativeStyle.Box(
             ctx, 0f, fillSolid = HDR_BG, strokeColor = HDR_LINE, strokeWidthPx = s.dp(ctx, 1f)
         )
@@ -123,7 +122,7 @@ object ChatListScreen {
             @Deprecated("Deprecated in Java")
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, Layout.num("chat_list.header.height_dp", 64f))))
+        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 64f)))
 
         // أفاتار حسابي 46×46 — box-shadow:0 8px 20px rgba(37,99,235,.35) + border:1px rgba(147,197,253,.35)
         val avFrame = FrameLayout(ctx)
@@ -146,8 +145,7 @@ object ChatListScreen {
         avFrame.background = NativeStyle.Box(
             ctx, s.dp(ctx, 16f), strokeColor = 0x59C4B5FD, strokeWidthPx = s.dp(ctx, 1f)
         )
-        val avSize = Layout.num("chat_list.header.avatar_dp", 46f)
-        val avLp = LinearLayout.LayoutParams(s.dpi(ctx, avSize), s.dpi(ctx, avSize))
+        val avLp = LinearLayout.LayoutParams(s.dpi(ctx, 46f), s.dpi(ctx, 46f))
 
         val mid = LinearLayout(ctx)
         mid.orientation = LinearLayout.VERTICAL
@@ -161,7 +159,7 @@ object ChatListScreen {
         nameRow.orientation = LinearLayout.HORIZONTAL
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         nameRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
-        if (m.meVerified && Layout.flag("chat_list.header.show_badge", true)) {
+        if (m.meVerified) {
             val badgeBox = FrameLayout(ctx)
             val award = s.iconView(ctx, ChatScreen.ICON_AWARD, 14f, ChatScreen.BADGE)
             badgeBox.addView(award, FrameLayout.LayoutParams(s.dpi(ctx, 16f), s.dpi(ctx, 16f), Gravity.CENTER))
@@ -171,11 +169,11 @@ object ChatListScreen {
             bLp.marginStart = s.dpi(ctx, 5f)
             nameRow.addView(badgeBox, bLp)
         }
-        val name = s.text(ctx, m.meName, Layout.num("chat_list.header.name_sp", 18f), 0xFFFFFFFF.toInt(), 900)
+        val name = s.text(ctx, m.meName, 18f, 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
         name.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         name.includeFontPadding = false
-        if (Layout.flag("chat_list.header.show_name", true)) nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f)))
+        nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 26f)))
         mid.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 26f)))
 
         val subRow = LinearLayout(ctx)
@@ -184,7 +182,7 @@ object ChatListScreen {
         val subLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 16f))
         subLp.topMargin = s.dpi(ctx, 3f)
         subLp.gravity = Gravity.RIGHT
-        if (Layout.flag("chat_list.header.show_status", true)) mid.addView(subRow, subLp)
+        mid.addView(subRow, subLp)
 
         // .hdr-dot: 7×7 + box-shadow:0 0 0 3px rgba(16,185,129,.15)
         val dotRing = FrameLayout(ctx)
@@ -194,7 +192,7 @@ object ChatListScreen {
         val dotInner = FrameLayout.LayoutParams(s.dpi(ctx, 7f), s.dpi(ctx, 7f))
         dotInner.gravity = Gravity.CENTER
         dotRing.addView(dot, dotInner)
-        val status = s.text(ctx, m.status, Layout.num("chat_list.header.status_sp", 12f), GREEN, 700)
+        val status = s.text(ctx, m.status, 12f, GREEN, 700)
         val stLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         stLp.marginEnd = s.dpi(ctx, 6f)
         subRow.addView(status, stLp)
@@ -203,21 +201,12 @@ object ChatListScreen {
         val newBtn = s.iconView(ctx, "\uF044", 14f, HEAD_BTN_ICON)
         newBtn.background = NativeStyle.Box(ctx, s.dp(ctx, 14f), fillSolid = HEAD_BTN_BG, strokeColor = HEAD_BTN_LINE)
         newBtn.setOnClickListener { h.onNewChat() }
-        // الترتيب والجهات من مستند الشكل، والافتراضي زي الحالي بالحرف
+        // ترتيب RTL: الأفاتار على اليمين، الاسم جنبه، وزرار محادثة جديدة على الشمال
         hdr.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         avFrame.setOnClickListener { h.onProfile() }
-        val avatarSide = Layout.text("chat_list.header.avatar_side", "right")
-        val order = if (avatarSide == "left")
-            Layout.list("chat_list.header.order_left", listOf("new_button", "middle", "avatar"))
-        else Layout.list("chat_list.header.order", listOf("avatar", "middle", "new_button"))
-        for (part in order) {
-            when (part) {
-                "avatar" -> if (Layout.flag("chat_list.header.show_avatar", true)) hdr.addView(avFrame, avLp)
-                "middle" -> hdr.addView(mid, midLp)
-                "new_button" -> if (Layout.flag("chat_list.header.show_new_button", true))
-                    hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
-            }
-        }
+        hdr.addView(avFrame, avLp)
+        hdr.addView(mid, midLp)
+        hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
         // ترتيب بصري: الاسم في النص، الزرار شمال، الأفاتار يمين (زي الصفحه RTL)
 
         // ===== شريط الحالات =====
@@ -237,13 +226,14 @@ object ChatListScreen {
             @Deprecated("Deprecated in Java")
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        col.addView(storiesWrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 104f)))
+        col.addView(storiesWrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, Layout.num("chat_list.stories.height_dp", 104f))))
 
         val storiesRow = LinearLayout(ctx)
         storiesRow.orientation = LinearLayout.HORIZONTAL
         // الحالات تبدأ من الشمال خالص، وزرار "حالة +" آخر واحد على اليمين
-        storiesRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
-        storiesRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        val storiesLeft = Layout.text("chat_list.stories.side", "right") == "left"
+        storiesRow.layoutDirection = if (storiesLeft) android.view.View.LAYOUT_DIRECTION_LTR else android.view.View.LAYOUT_DIRECTION_RTL
+        storiesRow.gravity = Gravity.CENTER_VERTICAL or (if (storiesLeft) Gravity.LEFT else Gravity.RIGHT)
         storiesRow.setPadding(0, s.dpi(ctx, 4f), 0, s.dpi(ctx, 4f))
         storiesWrap.addView(storiesRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 83f)))
 
@@ -277,7 +267,8 @@ object ChatListScreen {
         val plus = s.iconView(ctx, "\u002B", 10f, 0xFFFFFFFF.toInt())
         veil.addView(plus, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         mine.setOnClickListener { h.onMyStory() }
-        mine.addView(circle, LinearLayout.LayoutParams(s.dpi(ctx, 56f), s.dpi(ctx, 56f)))
+        val storyCircle = Layout.num("chat_list.stories.circle_dp", 56f)
+        mine.addView(circle, LinearLayout.LayoutParams(s.dpi(ctx, storyCircle), s.dpi(ctx, storyCircle)))
         val lbl = s.text(ctx, m.storyLabel, 10f, STORY_LABEL, 700)
         val lblLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lblLp.topMargin = s.dpi(ctx, 4f)
@@ -340,8 +331,12 @@ object ChatListScreen {
         }
         sepLp.marginStart = 0
         // RTL طبيعي: حالتي الأول على اليمين، بعده الفاصل، وبعدهم حالات الناس ناحية الشمال
-        storiesRow.addView(mine, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        storiesRow.addView(sep, 1, sepLp)
+        val showMine = Layout.flag("chat_list.stories.show_mine", true)
+        if (showMine) storiesRow.addView(mine, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (Layout.flag("chat_list.stories.show_separator", true)) {
+            val at = if (showMine) 1 else 0
+            storiesRow.addView(sep, at, sepLp)
+        }
 
         // ===== تنبيه إن الإشعارات مقفوله =====
         if (m.notifBlocked) {
@@ -468,17 +463,20 @@ object ChatListScreen {
         }
 
         // ===== زرار + العائم =====
-        val fab = s.iconView(ctx, "\u002B", 20f, 0xFFFFFFFF.toInt())
+        val fab = s.iconView(ctx, "\u002B", Layout.num("chat_list.fab.icon_sp", 20f), 0xFFFFFFFF.toInt())
         fab.background = NativeStyle.DiagGradient(
             intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
             glowColor = 0x598B5CF6, glowDy = 0f, glowBlur = s.dp(ctx, 20f), glowSpread = 0f
         )
-        val fabLp = FrameLayout.LayoutParams(s.dpi(ctx, 56f), s.dpi(ctx, 56f))
-        fabLp.gravity = Gravity.BOTTOM or Gravity.LEFT
-        fabLp.leftMargin = s.dpi(ctx, 16f)
-        fabLp.bottomMargin = s.dpi(ctx, 16f)
+        val fabSize = Layout.num("chat_list.fab.size_dp", 56f)
+        val fabRight = Layout.text("chat_list.fab.side", "left") == "right"
+        val fabMargin = Layout.num("chat_list.fab.margin_dp", 16f)
+        val fabLp = FrameLayout.LayoutParams(s.dpi(ctx, fabSize), s.dpi(ctx, fabSize))
+        fabLp.gravity = Gravity.BOTTOM or (if (fabRight) Gravity.RIGHT else Gravity.LEFT)
+        if (fabRight) fabLp.rightMargin = s.dpi(ctx, fabMargin) else fabLp.leftMargin = s.dpi(ctx, fabMargin)
+        fabLp.bottomMargin = s.dpi(ctx, Layout.num("chat_list.fab.bottom_dp", 16f))
         fab.setOnClickListener { h.onNewChat() }
-        root.addView(fab, fabLp)
+        if (Layout.flag("chat_list.fab.show", true)) root.addView(fab, fabLp)
 
         return root
     }
