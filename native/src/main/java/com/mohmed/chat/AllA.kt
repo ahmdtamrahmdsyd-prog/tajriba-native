@@ -499,6 +499,7 @@ class SplashActivity : Activity() {
         }
         // شكل التطبيق من المستند البعيد، وآخر نسخة محفوظة لو النت واقع
         runCatching { Theme.init(this) }
+        runCatching { Layout.init(this) }
         // التحميل بيمشي في الخلفيه والسبلاش ظاهر
         runCatching { Auth.watch() }
         // فحص التحديث بقى شاشه إجباريه في قائمة المحادثات، مش هنا
@@ -536,13 +537,13 @@ class SplashActivity : Activity() {
         iconWrap.addView(icon, FrameLayout.LayoutParams(NativeStyle.dpi(this, 96f), NativeStyle.dpi(this, 96f), Gravity.CENTER))
         col.addView(iconWrap, LinearLayout.LayoutParams(NativeStyle.dpi(this, 210f), NativeStyle.dpi(this, 210f)))
 
-        val name = NativeStyle.text(this, "دردشة", 24f, 0xFFFFFFFF.toInt(), 900)
+        val name = NativeStyle.text(this, Layout.text("splash.name", "دردشة"), 24f, 0xFFFFFFFF.toInt(), 900)
         name.gravity = Gravity.CENTER
         val nLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         nLp.topMargin = NativeStyle.dpi(this, 16f)
         col.addView(name, nLp)
 
-        val hint = NativeStyle.text(this, "بنجهّز شاشتك…", 11.5f, 0xFF8B93A7.toInt(), 600)
+        val hint = NativeStyle.text(this, Layout.text("splash.line", "بنجهّز شاشتك…"), 11.5f, 0xFF8B93A7.toInt(), 600)
         hint.gravity = Gravity.CENTER
         val hLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         hLp.topMargin = NativeStyle.dpi(this, 14f)
@@ -576,7 +577,9 @@ class SplashActivity : Activity() {
                     fillBar.layoutParams = FrameLayout.LayoutParams(
                         (trackW * prog).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
                 }
-                hint.text = if (prog >= 1f) "جاهز" else if (Store.uid() == null) "بنجهّز شاشتك…" else "بنجيب بياناتك…"
+                hint.text = if (prog >= 1f) Layout.text("splash.ready", "جاهز")
+                else if (Store.uid() == null) Layout.text("splash.line", "بنجهّز شاشتك…")
+                else Layout.text("splash.loading", "بنجيب بياناتك…")
                 val el = android.os.SystemClock.elapsedRealtime() - started
                 // الحرس: الشبكه البطيئه ما تعلّقش المستخدم (6 ثواني بالكتير)، ومن غير حساب على طول للدخول
                 if (prog >= 1f || el > 6000L) { go(); return }
