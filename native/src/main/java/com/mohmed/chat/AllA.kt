@@ -496,7 +496,7 @@ class SplashActivity : Activity() {
 
         val root = FrameLayout(this)
         root.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFF160D31.toInt(), 0xFF0A0620.toInt(), 0xFF030712.toInt()),
+            intArrayOf(Theme.color("splash_top", 0xFF160D31.toInt()), Theme.color("splash_mid", 0xFF0A0620.toInt()), Theme.color("bg", 0xFF030712.toInt())),
             NativeStyle.dp(this, 0f)
         )
         val col = LinearLayout(this)
@@ -512,20 +512,26 @@ class SplashActivity : Activity() {
             rd.cornerRadius = NativeStyle.dp(this, 26f)
             icon.setImageDrawable(rd)
         } else {
-            icon.setImageResource(R.drawable.app_icon)
+            runCatching { icon.setImageDrawable(applicationInfo.loadIcon(packageManager)) }
         }
-        col.addView(icon, LinearLayout.LayoutParams(NativeStyle.dpi(this, 96f), NativeStyle.dpi(this, 96f)))
+        // هاله بنفسجيه ورا الأيقونه
+        val iconWrap = FrameLayout(this)
+        val glow = View(this)
+        val gd = android.graphics.drawable.GradientDrawable()
+        gd.shape = android.graphics.drawable.GradientDrawable.OVAL
+        gd.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT)
+        gd.gradientRadius = NativeStyle.dp(this, 100f)
+        gd.colors = intArrayOf(Theme.color("splash_glow", 0x5C8B5CF6), Theme.color("splash_glow_end", 0x008B5CF6))
+        glow.background = gd
+        iconWrap.addView(glow, FrameLayout.LayoutParams(NativeStyle.dpi(this, 210f), NativeStyle.dpi(this, 210f), Gravity.CENTER))
+        iconWrap.addView(icon, FrameLayout.LayoutParams(NativeStyle.dpi(this, 96f), NativeStyle.dpi(this, 96f), Gravity.CENTER))
+        col.addView(iconWrap, LinearLayout.LayoutParams(NativeStyle.dpi(this, 210f), NativeStyle.dpi(this, 210f)))
 
         val name = NativeStyle.text(this, "دردشة", 24f, 0xFFFFFFFF.toInt(), 900)
         name.gravity = Gravity.CENTER
         val nLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         nLp.topMargin = NativeStyle.dpi(this, 16f)
         col.addView(name, nLp)
-
-        val art = com.mohmed.chat.nativeui.EmptyArt.view(this)
-        val aLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 180f), NativeStyle.dpi(this, 140f))
-        aLp.topMargin = NativeStyle.dpi(this, 18f)
-        col.addView(art, aLp)
 
         val hint = NativeStyle.text(this, "بنجهّز شاشتك…", 11.5f, 0xFF8B93A7.toInt(), 600)
         hint.gravity = Gravity.CENTER
@@ -538,7 +544,7 @@ class SplashActivity : Activity() {
         val track = FrameLayout(this)
         track.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = 0x33FFFFFF)
         val fillBar = View(this)
-        fillBar.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = 0xFFA78BFA.toInt())
+        fillBar.background = NativeStyle.Box(this, NativeStyle.dp(this, 2f), fillSolid = Theme.color("accent", 0xFFA78BFA.toInt()))
         track.addView(fillBar, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
         val tLp = LinearLayout.LayoutParams(trackW, NativeStyle.dpi(this, 3f))
         tLp.topMargin = NativeStyle.dpi(this, 16f)
