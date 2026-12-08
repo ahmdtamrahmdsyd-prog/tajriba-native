@@ -1,5 +1,6 @@
 package com.mohmed.chat.nativeui
 
+import com.mohmed.chat.Layout
 import com.mohmed.chat.Theme
 
 import android.content.Context
@@ -146,7 +147,7 @@ object ChatScreen {
         val hdr = LinearLayout(ctx)
         hdr.orientation = LinearLayout.HORIZONTAL
         hdr.gravity = Gravity.CENTER_VERTICAL
-        hdr.setPadding(dp(ctx, 12f), dp(ctx, 8f), dp(ctx, 12f), dp(ctx, 8f))
+        hdr.setPadding(dp(ctx, Layout.num("chat.header.pad_x_dp", 12f)), dp(ctx, Layout.num("chat.header.pad_y_dp", 8f)), dp(ctx, Layout.num("chat.header.pad_x_dp", 12f)), dp(ctx, Layout.num("chat.header.pad_y_dp", 8f)))
         // ترتيب واتساب العربي: الأزرار (حظر/سمات/مكالمة) على الشمال، والاسم+الصوره+الرجوع على اليمين
         hdr.layoutDirection = View.LAYOUT_DIRECTION_LTR
         hdr.background = object : android.graphics.drawable.Drawable() {
@@ -162,7 +163,7 @@ object ChatScreen {
             @Deprecated("Deprecated in Java")
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 60f)))
+        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, Layout.num("chat.header.height_dp", 60f))))
 
         // شمال الهيدر: حظر / سمات / مكالمة (32×32، فاصل 6)
         fun hdrBtn(icon: String, txt: Int, bg: Int, stroke: Int): TextView {
@@ -180,12 +181,12 @@ object ChatScreen {
         blockBtn.isSingleLine = true
         blockBtn.gravity = Gravity.CENTER
         blockBtn.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 12f), fillSolid = BLOCK_BG, strokeColor = BLOCK_LINE, strokeWidthPx = NativeStyle.dp(ctx, 1f))
-        hdr.addView(blockBtn, LinearLayout.LayoutParams(dp(ctx, 32f), dp(ctx, 32f)))
-        val palLp = LinearLayout.LayoutParams(dp(ctx, 32f), dp(ctx, 32f))
-        palLp.marginStart = dp(ctx, 6f)
+        hdr.addView(blockBtn, LinearLayout.LayoutParams(dp(ctx, Layout.num("chat.header.btn_dp", 32f)), dp(ctx, Layout.num("chat.header.btn_dp", 32f))))
+        val palLp = LinearLayout.LayoutParams(dp(ctx, Layout.num("chat.header.btn_dp", 32f)), dp(ctx, Layout.num("chat.header.btn_dp", 32f)))
+        palLp.marginStart = dp(ctx, Layout.num("chat.header.btn_gap_dp", 6f))
         hdr.addView(hdrBtn(ICON_PALETTE, PALETTE_TXT, PALETTE_BG, PALETTE_LINE), palLp)
-        val phLp = LinearLayout.LayoutParams(dp(ctx, 32f), dp(ctx, 32f))
-        phLp.marginStart = dp(ctx, 6f)
+        val phLp = LinearLayout.LayoutParams(dp(ctx, Layout.num("chat.header.btn_dp", 32f)), dp(ctx, Layout.num("chat.header.btn_dp", 32f)))
+        phLp.marginStart = dp(ctx, Layout.num("chat.header.btn_gap_dp", 6f))
         hdr.addView(hdrBtn(ICON_PHONE, PHONE_TXT, PHONE_BG, PHONE_LINE), phLp)
 
         // فراغ مرن
@@ -200,7 +201,7 @@ object ChatScreen {
         val nameRow = LinearLayout(ctx)
         nameRow.orientation = LinearLayout.HORIZONTAL
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        nameCol.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 24f)))
+        nameCol.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, Layout.num("chat.header.name_row_h_dp", 24f))))
 
         if (m.verified) {
             // fa-award + علامه صح صغيره جواها (زي الصفحه)
@@ -213,21 +214,21 @@ object ChatScreen {
             bLp.marginEnd = dp(ctx, 6f)
             nameRow.addView(badgeBox, bLp)
         }
-        val name = line(ctx, m.peerName, 17f, 0xFFFFFFFF.toInt(), 900, 25f, nudge = -2f)
+        val name = line(ctx, m.peerName, Layout.num("chat.header.name_sp", 17f), 0xFFFFFFFF.toInt(), 900, Layout.num("chat.header.name_line_h_dp", 25f), nudge = -2f)
         name.gravity = Gravity.RIGHT
         nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 20f)))
 
         val statusRow = LinearLayout(ctx)
         statusRow.orientation = LinearLayout.HORIZONTAL
         statusRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 18f))
+        val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, Layout.num("chat.header.status_row_h_dp", 18f)))
         nameCol.addView(statusRow, sLp)
         // الصفحه: النقطه الأولي في الـRTL يعني على اليمين، والنص على شمالها
         statusRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
         val dot = View(ctx)
         dot.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 4f), fillSolid = if (m.online) ONLINE else OFFLINE)
-        val dLp = LinearLayout.LayoutParams(dp(ctx, 8f), dp(ctx, 8f))
-        dLp.marginEnd = dp(ctx, 4f)
+        val dLp = LinearLayout.LayoutParams(dp(ctx, Layout.num("chat.header.dot_dp", 8f)), dp(ctx, Layout.num("chat.header.dot_dp", 8f)))
+        dLp.marginEnd = dp(ctx, Layout.num("chat.header.dot_gap_dp", 4f))
         statusRow.addView(dot, dLp)
         val st = line(ctx, m.status, 12f, if (m.online) ONLINE else OFFLINE, 400, 18f)
         statusRow.addView(st, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -381,17 +382,20 @@ object ChatScreen {
         row.orientation = LinearLayout.HORIZONTAL
         // واتساب عربي: رسايلي على الشمال، والجايه على اليمين
         row.gravity = if (m.me) Gravity.LEFT else Gravity.RIGHT
-        row.setPadding(dp(ctx, 2f), 0, dp(ctx, 2f), 0)
+        row.setPadding(dp(ctx, Layout.num("chat.bubble.row_pad_x_dp", 2f)), 0, dp(ctx, Layout.num("chat.bubble.row_pad_x_dp", 2f)), 0)
         row.clipChildren = false
 
         val bub = LinearLayout(ctx)
         bub.orientation = LinearLayout.VERTICAL
-        bub.setPadding(dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 8f))
+        bub.setPadding(dp(ctx, Layout.num("chat.bubble.pad_x_dp", 12f)), dp(ctx, Layout.num("chat.bubble.pad_top_dp", 12f)), dp(ctx, Layout.num("chat.bubble.pad_x_dp", 12f)), dp(ctx, Layout.num("chat.bubble.pad_bottom_dp", 8f)))
         // .bub.peer: 20/20/20/6 — .bub.me: 20/20/6/20، ولما الرساله مكمّله للي قبلها الزاويه العلويه 8
-        val rTL = if (!m.me && !m.groupStart) 8f else 18f
-        val rTR = if (m.me && !m.groupStart) 8f else 18f
-        val rBR = if (m.me) 4f else 18f
-        val rBL = if (m.me) 18f else 4f
+        val rBig = Layout.num("chat.bubble.radius_dp", 18f)
+        val rJoin = Layout.num("chat.bubble.radius_join_dp", 8f)
+        val rTail = Layout.num("chat.bubble.radius_tail_dp", 4f)
+        val rTL = if (!m.me && !m.groupStart) rJoin else rBig
+        val rTR = if (m.me && !m.groupStart) rJoin else rBig
+        val rBR = if (m.me) rTail else rBig
+        val rBL = if (m.me) rBig else rTail
         bub.background = BubbleBg(
             colors = if (m.me) intArrayOf(0xFF9B6BFB.toInt(), 0xFF8B5CF6.toInt(), 0xFF5B21B6.toInt())
                      else intArrayOf(0xFF1B1E24.toInt(), 0xFF14171B.toInt()),
@@ -453,8 +457,8 @@ object ChatScreen {
             // سطر مكالمه فايتة أو مرفوضه يبقى أحمر زي واتساب
             val callBad = m.callStatus == "missed" || m.callStatus == "rejected" || m.callStatus == "noanswer"
             val txtCol = if (callBad) 0xFFF15C6D.toInt() else if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT
-            val txt = line(ctx, m.text, 13.5f, txtCol, 500, 21.94f)
-            txt.maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.78f).toInt() - dp(ctx, 24f)
+            val txt = line(ctx, m.text, Layout.num("chat.bubble.text_sp", 13.5f), txtCol, 500, Layout.num("chat.bubble.line_sp", 21.94f))
+            txt.maxWidth = (ctx.resources.displayMetrics.widthPixels * Layout.num("chat.bubble.max_w", 0.78f)).toInt() - dp(ctx, 24f)
             // العربي بيتشكّل ويتقري من اليمين: اتجاه فقره RTL ومحاذاه يمين،
             // ومن غير قطع كلمات ولا هيفن ولا ضغط سطور (ده اللي كان بيلخبط الوقف والمسافات)
             txt.gravity = Gravity.RIGHT or Gravity.TOP
@@ -469,7 +473,7 @@ object ChatScreen {
         meta.orientation = LinearLayout.HORIZONTAL
         meta.gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
         val mLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        mLp.topMargin = dp(ctx, 5f)
+        mLp.topMargin = dp(ctx, Layout.num("chat.bubble.meta_gap_dp", 5f))
         bub.addView(meta, mLp)
 
         if (m.me) {
@@ -479,7 +483,8 @@ object ChatScreen {
             tLp.marginEnd = dp(ctx, 5f)
             meta.addView(tick, tLp)
         }
-        val time = line(ctx, m.time, 11f, if (m.me) ME_META else PEER_META, 800, 18f)
+        val time = line(ctx, m.time, Layout.num("chat.bubble.time_sp", 11f), if (m.me) ME_META else PEER_META, 800, Layout.num("chat.bubble.time_h_dp", 18f))
+        time.visibility = if (Layout.flag("chat.bubble.show_time", true)) View.VISIBLE else View.GONE
         time.letterSpacing = 0.2f / 9.5f
         time.gravity = Gravity.RIGHT
         meta.addView(time, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))

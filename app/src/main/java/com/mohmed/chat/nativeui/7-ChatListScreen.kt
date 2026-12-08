@@ -597,7 +597,7 @@ object ChatListScreen {
         card.orientation = LinearLayout.HORIZONTAL
         card.gravity = Gravity.CENTER_VERTICAL
         // 72 - (10+10) = 52 = ارتفاع الأفاتار بالظبط، فمفيش قص ولا تزحلق
-        card.setPadding(s.dpi(ctx, 14f), s.dpi(ctx, 10f), s.dpi(ctx, 14f), s.dpi(ctx, 10f))
+        card.setPadding(s.dpi(ctx, Layout.num("chat_list.row.pad_x_dp", 14f)), s.dpi(ctx, Layout.num("chat_list.row.pad_y_dp", 10f)), s.dpi(ctx, Layout.num("chat_list.row.pad_x_dp", 14f)), s.dpi(ctx, Layout.num("chat_list.row.pad_y_dp", 10f)))
         // صف مسطح زي واتساب: من غير كارت ولا وميض أبيض، ريبـل بس
         card.background = android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x24FFFFFF), null, null
@@ -605,26 +605,26 @@ object ChatListScreen {
 
         // الأفاتار على اليمين (RTL): بنضيفه الأول في تخطيط LTR ونظبط الأوزان
         val av = FrameLayout(ctx)
-        av.background = NativeStyle.Box(ctx, s.dp(ctx, 16f), fillSolid = 0xFF7C3AED.toInt(), strokeColor = ROW_AV_LINE)
+        av.background = NativeStyle.Box(ctx, s.dp(ctx, Layout.num("chat_list.row.avatar_radius_dp", 16f)), fillSolid = 0xFF7C3AED.toInt(), strokeColor = ROW_AV_LINE)
         val avBitmap = r.avatar
         if (avBitmap != null) {
-            val iv = LoginScreen.RoundLogoView(ctx, avBitmap, s.dp(ctx, 16f))
+            val iv = LoginScreen.RoundLogoView(ctx, avBitmap, s.dp(ctx, Layout.num("chat_list.row.avatar_radius_dp", 16f)))
             av.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         } else {
             // مفيش صوره: الحرف الأول زي الويب، مش أيقونة التطبيق
-            val ini = s.text(ctx, (r.name.replace("@", "").firstOrNull() ?: 'U').toString().uppercase(), 15f, 0xFFFFFFFF.toInt(), 900)
+            val ini = s.text(ctx, (r.name.replace("@", "").firstOrNull() ?: 'U').toString().uppercase(), Layout.num("chat_list.row.avatar_initial_sp", 15f), 0xFFFFFFFF.toInt(), 900)
             ini.gravity = Gravity.CENTER
             av.addView(ini, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 52f), s.dpi(ctx, 52f))
-        avLp2.marginEnd = s.dpi(ctx, 14f)
+        val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, Layout.num("chat_list.row.avatar_dp", 52f)), s.dpi(ctx, Layout.num("chat_list.row.avatar_dp", 52f)))
+        avLp2.marginEnd = s.dpi(ctx, Layout.num("chat_list.row.avatar_gap_dp", 14f))
 
         val texts = LinearLayout(ctx)
         texts.orientation = LinearLayout.VERTICAL
         // الصفحه: عامود النص قاعد على أرضية الكارت (مقيس من الاسكرين شوت)
         texts.gravity = Gravity.BOTTOM
-        val textsLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 52f), 1f)
-        textsLp.marginEnd = s.dpi(ctx, 12f)
+        val textsLp = LinearLayout.LayoutParams(0, s.dpi(ctx, Layout.num("chat_list.row.texts_h_dp", 52f)), 1f)
+        textsLp.marginEnd = s.dpi(ctx, Layout.num("chat_list.row.texts_gap_dp", 12f))
 
         // DOM: [.pres-dot, h4.chat-name] بفاصل gap-1، والدوت عليه margin-right:6px
         val nameRow = LinearLayout(ctx)
@@ -632,44 +632,45 @@ object ChatListScreen {
         nameRow.gravity = Gravity.CENTER_VERTICAL
         val pdot = View(ctx)
         pdot.background = NativeStyle.Box(ctx, s.dp(ctx, 4f), fillSolid = if (r.online) GREEN_DOT else RED)
-        val pdotLp = LinearLayout.LayoutParams(s.dpi(ctx, 7f), s.dpi(ctx, 7f))
-        pdotLp.rightMargin = s.dpi(ctx, 6f)
+        val pdotLp = LinearLayout.LayoutParams(s.dpi(ctx, Layout.num("chat_list.row.dot_dp", 7f)), s.dpi(ctx, Layout.num("chat_list.row.dot_dp", 7f)))
+        pdotLp.rightMargin = s.dpi(ctx, Layout.num("chat_list.row.dot_gap_dp", 6f))
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val nm = s.text(ctx, r.name, 16f, 0xFFFFFFFF.toInt(), 900)
+        val nm = s.text(ctx, r.name, Layout.num("chat_list.row.name_sp", 16f), 0xFFFFFFFF.toInt(), 900)
         nm.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val nmLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 22f))
+        val nmLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, Layout.num("chat_list.row.name_row_h_dp", 22f)))
         nmLp.marginEnd = s.dpi(ctx, 4f)
         nameRow.addView(nm, nmLp)
-        if (r.verified) {
-            val vb = s.text(ctx, "\u2713", 10f, 0xFFA78BFA.toInt(), 900)
+        if (r.verified && Layout.flag("chat_list.row.show_verified", true)) {
+            val vb = s.text(ctx, "\u2713", Layout.num("chat_list.row.verified_sp", 10f), 0xFFA78BFA.toInt(), 900)
             vb.gravity = Gravity.CENTER
-            nameRow.addView(vb, LinearLayout.LayoutParams(s.dpi(ctx, 14f), s.dpi(ctx, 14f)))
+            nameRow.addView(vb, LinearLayout.LayoutParams(s.dpi(ctx, Layout.num("chat_list.row.verified_dp", 14f)), s.dpi(ctx, Layout.num("chat_list.row.verified_dp", 14f))))
         }
         nameRow.addView(pdot, pdotLp)
-        texts.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 22f)))
+        texts.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, Layout.num("chat_list.row.name_row_h_dp", 22f))))
 
-        val last = s.text(ctx, r.last, 14f, MUTED, 500)
+        val last = s.text(ctx, r.last, Layout.num("chat_list.row.preview_sp", 14f), MUTED, 500)
         last.isSingleLine = true
         last.ellipsize = android.text.TextUtils.TruncateAt.END
         last.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val lastLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 20f))
-        lastLp.topMargin = s.dpi(ctx, 4f)
+        val lastLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, Layout.num("chat_list.row.preview_h_dp", 20f)))
+        lastLp.topMargin = s.dpi(ctx, Layout.num("chat_list.row.preview_gap_dp", 4f))
+        last.visibility = if (Layout.flag("chat_list.row.show_preview", true)) View.VISIBLE else View.GONE
         texts.addView(last, lastLp)
 
         // الصفحه RTL: الوقت في أقصى الشمال، وبعده شارة غير المقروء، وبعدين النص، والأفاتار يمين
         card.addView(av, avLp2)
         card.addView(texts, textsLp)
-        if (r.unread > 0) {
-            val b = s.text(ctx, r.unread.toString(), 10f, 0xFFFFFFFF.toInt(), 900)
-            b.background = NativeStyle.Box(ctx, s.dp(ctx, 10f), fillSolid = 0xFF8B5CF6.toInt())
-            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, 20f), s.dpi(ctx, 20f))
-            bLp.marginStart = s.dpi(ctx, 12f)
+        if (r.unread > 0 && Layout.flag("chat_list.row.show_unread", true)) {
+            val b = s.text(ctx, r.unread.toString(), Layout.num("chat_list.row.unread_sp", 10f), 0xFFFFFFFF.toInt(), 900)
+            b.background = NativeStyle.Box(ctx, s.dp(ctx, Layout.num("chat_list.row.unread_radius_dp", 10f)), fillSolid = 0xFF8B5CF6.toInt())
+            val bLp = LinearLayout.LayoutParams(s.dpi(ctx, Layout.num("chat_list.row.unread_dp", 20f)), s.dpi(ctx, Layout.num("chat_list.row.unread_dp", 20f)))
+            bLp.marginStart = s.dpi(ctx, Layout.num("chat_list.row.unread_gap_dp", 12f))
             card.addView(b, bLp)
         }
-        if (r.time.isNotEmpty()) {
-            val t = s.text(ctx, r.time, 12f, TIME, 700)
+        if (r.time.isNotEmpty() && Layout.flag("chat_list.row.show_time", true)) {
+            val t = s.text(ctx, r.time, Layout.num("chat_list.row.time_sp", 12f), TIME, 700)
             val tLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            tLp.marginStart = s.dpi(ctx, 12f)
+            tLp.marginStart = s.dpi(ctx, Layout.num("chat_list.row.time_gap_dp", 12f))
             card.addView(t, tLp)
         }
         return card
