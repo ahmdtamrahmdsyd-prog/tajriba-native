@@ -101,11 +101,14 @@ object ThemeScreen {
         val customBg: Bitmap? = null
     )
 
+    /** معامل تصغير أفقي: الكارت بيتقصر على الشاشات الضيقه فالمحتوى يتصغّر معاه. */
+    private var sx = 1f
+
     private fun dp(ctx: Context, v: Float): Int = NativeStyle.dpi(ctx, v)
 
     private fun place(v: View, w: Float, h: Float, x: Float, y: Float): FrameLayout.LayoutParams =
-        FrameLayout.LayoutParams(w.toInt(), h.toInt()).apply {
-            leftMargin = x.toInt()
+        FrameLayout.LayoutParams((w * sx).toInt(), h.toInt()).apply {
+            leftMargin = (x * sx).toInt()
             topMargin = y.toInt()
         }
 
@@ -232,6 +235,7 @@ object ThemeScreen {
         card.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val dm = ctx.resources.displayMetrics
         val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
+        sx = cardW.toFloat() / dp(ctx, CARD_W).toFloat()
         val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
         root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
