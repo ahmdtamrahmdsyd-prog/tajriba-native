@@ -21,19 +21,19 @@ import com.mohmed.chat.ChatMedia
 object ChatScreen {
 
     val BG: Int get() = Theme.color("bg", 0xFF030712.toInt())
-    val HDR_BG: Int get() = Theme.color("hdr_bg", 0xF2030712.toInt()          // rgba(3,7,18,.95))
+    val HDR_BG: Int get() = Theme.color("hdr_bg", 0xF2030712.toInt())   // rgba(3,7,18,.95)
     const val HDR_LINE = 0xCC1E293B.toInt()        // slate-800/80
     const val BACK_BG = 0xCC0F172A.toInt()         // slate-900/80
-    val AV_LINE: Int get() = Theme.color("row_avatar_line", 0x4DA78BFA.toInt()         // brand purple)
-    val AV_BG: Int get() = Theme.color("story_ring", 0xFF8B5CF6.toInt()           // bg-blue-600 fallback)
+    val AV_LINE: Int get() = Theme.color("row_avatar_line", 0x4DA78BFA.toInt())   // brand purple
+    val AV_BG: Int get() = Theme.color("story_ring", 0xFF8B5CF6.toInt())   // bg-blue-600 fallback
     const val STATUS = 0xFFCBD5E1.toInt()          // slate-300
     val ONLINE: Int get() = Theme.color("green", 0xFF34D399.toInt())
     val OFFLINE: Int get() = Theme.color("red", 0xFFEF4444.toInt())
-    val BADGE: Int get() = Theme.color("accent", 0xFFA78BFA.toInt()          // brand-purple: .text-sky-400→#a78bfa!important)
+    val BADGE: Int get() = Theme.color("accent", 0xFFA78BFA.toInt())   // brand-purple: .text-sky-400→#a78bfa!important
     const val PHONE_TXT = 0xFF34D399.toInt()
     const val PHONE_BG = 0x99022C22.toInt()        // emerald-950/60
     const val PHONE_LINE = 0x99065F46.toInt()
-    val PALETTE_TXT: Int get() = Theme.color("accent", 0xFFA78BFA.toInt()     // brand-purple: .text-blue-400→#a78bfa!important)
+    val PALETTE_TXT: Int get() = Theme.color("accent", 0xFFA78BFA.toInt())   // brand-purple: .text-blue-400→#a78bfa!important
     const val PALETTE_BG = 0xCC0F172A.toInt()
     const val PALETTE_LINE = 0xFF334155.toInt()    // slate-700
     const val BLOCK_TXT = 0xFFFB7185.toInt()       // rose-400
@@ -41,15 +41,15 @@ object ChatScreen {
     const val BLOCK_LINE = 0x99881D2C.toInt()   // rose-900/60
 
     val PEER_TXT: Int get() = Theme.color("title", 0xFFE9EEF7.toInt())
-    val PEER_META: Int get() = Theme.color("muted", 0xEB94A3B8.toInt()       // rgba(148,163,184,.92))
+    val PEER_META: Int get() = Theme.color("muted", 0xEB94A3B8.toInt())   // rgba(148,163,184,.92)
     const val PEER_LINE = 0x2994A3B8.toInt()       // rgba(148,163,184,.16)
     const val ME_META = 0xE6F5F3FF.toInt()         // rgba(245,243,255,.9)
     const val ME_LINE = 0x57D8B4FE.toInt()         // rgba(216,180,254,.34)
     val SEEN_TICK: Int get() = Theme.color("seen_tick", 0xFF53BDEB.toInt())
     val DAY_TXT: Int get() = Theme.color("muted", 0xFF94A3B8.toInt())
-    val DAY_BG: Int get() = Theme.color("row_bottom", 0xEB0F172A.toInt()          // rgba(15,23,42,.92))
+    val DAY_BG: Int get() = Theme.color("row_bottom", 0xEB0F172A.toInt())   // rgba(15,23,42,.92)
     const val DAY_LINE = 0x12FFFFFF.toInt()
-    val FIELD_BG: Int get() = Theme.color("field_bg", 0xE60F172A.toInt()        // rgba(15,23,42,.9))
+    val FIELD_BG: Int get() = Theme.color("field_bg", 0xE60F172A.toInt())   // rgba(15,23,42,.9)
     const val FIELD_LINE = 0x12FFFFFF.toInt()
     const val FIELD_HINT = 0xFF64748B.toInt()
     const val ATT_TXT = 0xFF94A3B8.toInt()
