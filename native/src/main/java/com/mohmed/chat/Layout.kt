@@ -59,6 +59,22 @@ object Layout {
         return v.toFloat()
     }
 
+    /** لون من المستند بصيغة #RRGGBB أو #AARRGGBB */
+    fun color(key: String, fallback: Int): Int {
+        val raw = at(key)?.toString() ?: return fallback
+        val s = raw.trim().removePrefix("#")
+        val hex = when (s.length) {
+            6 -> "FF" + s
+            8 -> s
+            else -> return fallback
+        }
+        return try {
+            java.lang.Long.parseLong(hex, 16).toInt()
+        } catch (e: Exception) {
+            fallback
+        }
+    }
+
     fun flag(key: String, fallback: Boolean): Boolean {
         val v = at(key) as? Boolean ?: return fallback
         return v
