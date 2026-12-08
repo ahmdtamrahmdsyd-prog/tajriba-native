@@ -258,6 +258,7 @@ class NativeLoginActivity : Activity() {
 class ChatListActivity : Activity() {
     private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
     private var meAvatar: android.graphics.Bitmap? = null
+    private var meVerified = false
     private var storyPeers: List<String> = emptyList()
 
 
@@ -358,6 +359,13 @@ class ChatListActivity : Activity() {
             Store.presence(uname, true)
             CallRing.attach(this, uname)
             loadMeAvatar(uname)
+            // علامة التوثيق من chat_users زي صفحة الحساب
+            Store.readChatUser(Store.canon(uname)) { _, ver ->
+                if (ver != meVerified) {
+                    meVerified = ver
+                    if (alive) render()
+                }
+            }
             Store.listenChats(uname,
                 { list -> chats = list; if (alive) render() },
                 { err -> listError = err; if (alive) render() })
@@ -430,6 +438,7 @@ class ChatListActivity : Activity() {
             meName = me?.name?.ifBlank { me?.username ?: "" } ?: "",
             meInitial = (me?.name?.firstOrNull() ?: 'U').toString(),
             meAvatar = meAvatar,
+            meVerified = meVerified,
             status = "متصل الآن",
             rows = rows,
             storyPeers = storyPeers,
