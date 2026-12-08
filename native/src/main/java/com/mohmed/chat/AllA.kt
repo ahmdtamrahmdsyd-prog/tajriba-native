@@ -44,8 +44,17 @@ fun allViews(v: View, out: MutableList<View> = ArrayList()): MutableList<View> {
 fun View.findText(text: String): TextView? =
     allViews(this).filterIsInstance<TextView>().firstOrNull { it.text?.toString() == text }
 
-fun clockTime(ts: Long): String =
-    if (ts <= 0L) "" else SimpleDateFormat("HH:mm", Locale.US).format(Date(ts))
+fun clockTime(ts: Long): String {
+    if (ts <= 0L) return ""
+    val c = java.util.Calendar.getInstance()
+    c.timeInMillis = ts
+    var h = c.get(java.util.Calendar.HOUR_OF_DAY)
+    val mi = c.get(java.util.Calendar.MINUTE)
+    val sfx = if (h < 12) "ص" else "م"
+    if (h == 0) h = 12 else if (h > 12) h -= 12
+    val mm = if (mi < 10) "0" + mi else "" + mi
+    return h.toString() + ":" + mm + " " + sfx
+}
 
 /** أول شاشة: الدخول النشط على نفس فايربيز، والتبويبات بتشتغل فعلاً. */
 class NativeLoginActivity : Activity() {
