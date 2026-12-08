@@ -391,6 +391,7 @@ object ChatListScreen {
         texts.addView(last, lastLp)
 
         // الصفحه RTL: الوقت في أقصى الشمال، وبعده شارة غير المقروء، وبعدين النص، والأفاتار يمين
+        card.addView(av, avLp2)
         card.addView(texts, textsLp)
         if (r.unread > 0) {
             val b = s.text(ctx, r.unread.toString(), 10f, 0xFFFFFFFF.toInt(), 900)
@@ -405,7 +406,6 @@ object ChatListScreen {
             tLp.marginStart = s.dpi(ctx, 12f)
             card.addView(t, tLp)
         }
-        card.addView(av, avLp2)
         return card
     }
 }
