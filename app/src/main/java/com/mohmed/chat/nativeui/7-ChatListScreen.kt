@@ -278,6 +278,20 @@ object ChatListScreen {
         if (badgeFirst && bBadge != null && bLp != null) nameRow.addView(bBadge, bLp)
         if (showName) nameRow.addView(name, nameLp)
         if (!badgeFirst && bBadge != null && bLp != null) nameRow.addView(bBadge, bLp)
+        // حمايه: الاسم الطويل بيتقص بنقط بدل ما يزق العلامه بره الصف
+        name.ellipsize = android.text.TextUtils.TruncateAt.END
+        name.maxLines = 1
+        val badgeView = bBadge
+        val badgeParams = bLp
+        if (badgeView != null && badgeParams != null) {
+            nameRow.post {
+                val avail = nameRow.width
+                if (avail > 0) {
+                    val reserve = badgeParams.width + badgeParams.marginStart
+                    name.maxWidth = maxOf(s.dpi(ctx, 48f), avail - reserve)
+                }
+            }
+        }
         mid.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 26f)))
 
         val subRow = LinearLayout(ctx)
