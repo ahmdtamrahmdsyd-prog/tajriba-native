@@ -210,10 +210,83 @@ class ChatRoomActivity : Activity() {
             if (!ed.text.isNullOrBlank()) send(ed)
             else Toast.makeText(this, "الرسايل الصوتيه لسه مش متاحه", Toast.LENGTH_SHORT).show()
         }
+        // زرار الإيموجي بيفتح اللوحه زي الصفحه
+        root.findText(ChatScreen.ICON_SMILE)?.setOnClickListener { showEmoji(ed) }
 
         parent.removeViewAt(idx)
         parent.addView(ed, idx, lp)
     }
+
+    /** لوحة الإيموجي زي الصفحه: شبكه 8 أعمدة فوق صندوق الكتابه. */
+    private fun showEmoji(ed: EditText) {
+        val d = android.app.Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.setBackgroundColor(0xFF0B1220.toInt())
+        card.setPadding(NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 6f), NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 6f))
+
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val t = NativeStyle.text(this, "إيموجي", 12f, 0xFFFFFFFF.toInt(), 900)
+        t.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        head.addView(t, LinearLayout.LayoutParams(0, NativeStyle.dpi(this, 34f), 1f))
+        val x = NativeStyle.text(this, "إغلاق", 11f, 0xFF94A3B8.toInt(), 800)
+        x.gravity = Gravity.CENTER
+        x.setOnClickListener { d.dismiss() }
+        head.addView(x, LinearLayout.LayoutParams(NativeStyle.dpi(this, 70f), NativeStyle.dpi(this, 34f)))
+        card.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val grid = LinearLayout(this)
+        grid.orientation = LinearLayout.VERTICAL
+        val rowH = NativeStyle.dpi(this, 38f)
+        var row: LinearLayout? = null
+        EMOJIS.forEachIndexed { i, e ->
+            if (i % 8 == 0) {
+                val r = LinearLayout(this)
+                r.orientation = LinearLayout.HORIZONTAL
+                r.layoutDirection = View.LAYOUT_DIRECTION_RTL
+                grid.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH))
+                row = r
+            }
+            val b = TextView(this)
+            b.text = e
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20f)
+            b.gravity = Gravity.CENTER
+            b.setOnClickListener {
+                val p0 = ed.selectionStart.coerceAtLeast(0)
+                ed.text.insert(p0, e)
+            }
+            row!!.addView(b, LinearLayout.LayoutParams(0, rowH, 1f))
+        }
+        val sv = android.widget.ScrollView(this)
+        sv.addView(grid)
+        card.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NativeStyle.dpi(this, 232f)))
+
+        d.setContentView(card)
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF0B1220.toInt()))
+        d.window?.setGravity(Gravity.BOTTOM)
+        val w = resources.displayMetrics.widthPixels
+        d.window?.setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.show()
+    }
+
+    private val EMOJIS = listOf(
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
+        "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰",
+        "😘", "😗", "😙", "😚", "😋", "😛", "😝", "😜",
+        "🤪", "🤨", "🧐", "🤓", "😎", "🥳", "😏", "😒",
+        "😞", "😔", "😟", "😕", "🙁", "😣", "😖", "😫",
+        "😩", "🥺", "😢", "😭", "😤", "😠", "😡", "🤬",
+        "🤯", "😳", "🥵", "🥶", "😱", "😨", "😰", "😥",
+        "👍", "👎", "👏", "🙌", "🤝", "🙏", "💪", "✌️",
+        "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍",
+        "💔", "💯", "🔥", "✨", "🎉", "🎊", "🌹", "🌸",
+        "🌙", "☀️", "⭐", "⚡", "💧", "🍀", "🎁", "🎈",
+        "☕", "🍵", "🍰", "🍕", "🍔", "🍟", "🍎", "🍉"
+    )
 
     private val REQ_IMG = 7712
 
