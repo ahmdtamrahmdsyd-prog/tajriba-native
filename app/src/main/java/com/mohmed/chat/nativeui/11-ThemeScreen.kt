@@ -33,24 +33,24 @@ object ThemeScreen {
     const val CARD_BOT = 0xFB090C18.toInt()   // rgba(9,12,24,.985)
     const val CARD_LINE = 0x2994A3B8.toInt()  // rgba(148,163,184,.16)
     const val HEAD_LINE = 0x1F94A3B8.toInt()  // rgba(148,163,184,.12)
-    const val HEAD_GLOW = 0x617C3AED.toInt()  // radial rgba(124,58,237,.38)
+    const val HEAD_GLOW = 0x618B5CF6.toInt()  // radial rgba(124,58,237,.38)
     const val WHITE = 0xFFFFFFFF.toInt()
     const val SLATE_400 = 0xFF94A3B8.toInt()
     const val SLATE_700 = 0xFF334155.toInt()
     const val TAG_TXT = 0xFFC4B5FD.toInt()
     const val UPLOAD_TXT = 0xFFC4B5FD.toInt()
     const val SEC_TXT = 0xFF8B97AD.toInt()
-    const val ICO_TOP = 0xFF8B5CF6.toInt()
-    const val ICO_BOT = 0xFF6D28D9.toInt()
-    const val ICO_GLOW = 0xF27C3AED.toInt()
+    const val ICO_TOP = 0xFFA78BFA.toInt()
+    const val ICO_BOT = 0xFF7C3AED.toInt()
+    const val ICO_GLOW = 0xF28B5CF6.toInt()
     const val TILE_LINE = 0x2E94A3B8.toInt()  // rgba(148,163,184,.18)
     const val TILE_ON_LINE = 0xFFA78BFA.toInt()
     const val TILE_ON_RING = 0xCCA78BFA.toInt()
-    const val CHECK_BG = 0xFF7C3AED.toInt()
+    const val CHECK_BG = 0xFF8B5CF6.toInt()
     const val PEER_BG = 0xF0141820.toInt()    // rgba(20,24,32,.94)
     const val PEER_LINE = 0x3394A3B8.toInt()
     const val ME_TOP = 0xFF9B6BFB.toInt()
-    const val ME_BOT = 0xFF6D28D9.toInt()
+    const val ME_BOT = 0xFF7C3AED.toInt()
     const val RESET_TXT = 0xFF94A3B8.toInt()
     const val RESET_BG = 0xB30F172A.toInt()
     const val RESET_LINE = 0x2494A3B8.toInt()
@@ -251,7 +251,7 @@ object ThemeScreen {
                 val cy = -b.height() * 0.5f
                 val g = android.graphics.RadialGradient(
                     cx, cy, b.width() * 1.2f,
-                    intArrayOf(HEAD_GLOW, 0x007C3AED),
+                    intArrayOf(HEAD_GLOW, 0x008B5CF6),
                     floatArrayOf(0f, 0.62f), Shader.TileMode.CLAMP
                 )
                 p.shader = g
@@ -387,10 +387,10 @@ object ThemeScreen {
                 val rr = RectF(b.left + 0.5f, b.top + 0.5f, b.right - 0.5f, b.bottom - 0.5f)
                 val r = dp(ctx, 16f).toFloat()
                 p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(),
-                    0x297C3AED, 0x127C3AED, Shader.TileMode.CLAMP)
+                    0x298B5CF6, 0x128B5CF6, Shader.TileMode.CLAMP)
                 c.drawRoundRect(rr, r, r, p)
                 p.shader = null
-                s.color = 0x8C8B5CF6.toInt()
+                s.color = 0x8CA78BFA.toInt()
                 s.strokeWidth = dp(ctx, 1f).toFloat()
                 c.drawRoundRect(rr, r, r, s)
             }
