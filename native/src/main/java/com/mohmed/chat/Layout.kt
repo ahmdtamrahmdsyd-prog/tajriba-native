@@ -90,6 +90,10 @@ object Layout {
         return if (out.isEmpty()) fallback else out
     }
 
+    fun json(key: String): JSONObject? = at(key) as? JSONObject
+
+    fun array(key: String): JSONArray? = at(key) as? JSONArray
+
     private fun parse(raw: String?): JSONObject? {
         if (raw.isNullOrBlank()) return null
         return try {

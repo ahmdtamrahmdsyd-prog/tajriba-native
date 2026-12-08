@@ -540,6 +540,7 @@ class SplashActivity : Activity() {
             }
             h.postDelayed(tryWarm, 120L)
         }
+        val minMs = Layout.num("splash.min_ms", 900f).toLong()
         val started = android.os.SystemClock.elapsedRealtime()
         val ui = android.os.Handler(android.os.Looper.getMainLooper())
         val step = object : Runnable {
@@ -561,7 +562,7 @@ class SplashActivity : Activity() {
                 val el = android.os.SystemClock.elapsedRealtime() - started
                 // الحرس: الشبكه البطيئه ما تعلّقش المستخدم (6 ثواني بالكتير)، ومن غير حساب على طول للدخول
                 // بنطلع لما كل حاجه تبقى جاهزه، وبعد أقل مده معقوله، وحرس للشبكه البطيئه
-                if ((prog >= 1f && el >= 900L) || el > 5000L) { go(); return }
+                if ((prog >= 1f && el >= minMs) || el > 5000L) { go(); return }
                 ui.postDelayed(this, 90L)
             }
         }
