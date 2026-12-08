@@ -169,96 +169,193 @@ object Store {
             .addOnFailureListener { e -> onResult(null, serverError(e)) }
     }
 
-    fun chatIdFor(a: String, b: String): String = if (a < b) a + "_" + b else b + "_" + a
+    /** نفس طريقة الويب: معرّف المحادثة = الاسمين بـ @ مرتبين ومفصولين بـ _ */
+    fun canon(name: String): String = "@" + normalize(name)
 
-    fun ensureChat(me: UserRow, other: UserRow, onReady: (String) -> Unit) {
-        val id = chatIdFor(me.uid, other.uid)
-        val ref = db.collection("chats").document(id)
-        ref.get().addOnSuccessListener { snap ->
-            if (snap.exists()) {
-                onReady(id)
-            } else {
-                val doc = hashMapOf<String, Any>(
-                    "members" to listOf(me.uid, other.uid),
-                    "memberNames" to mapOf(me.uid to me.name, other.uid to other.name),
-                    "lastText" to "",
-                    "lastTs" to System.currentTimeMillis(),
-                    "lastFrom" to ""
-                )
-                ref.set(doc)
-                    .addOnSuccessListener { onReady(id) }
-                    .addOnFailureListener { onReady(id) }
-            }
-        }.addOnFailureListener { onReady(id) }
+    fun chatIdFor(a: String, b: String): String {
+        val x = canon(a)
+        val y = canon(b)
+        return if (x < y) x + "_" + y else y + "_" + x
     }
 
-    fun send(chatId: String, fromUid: String, text: String, onDone: (String?) -> Unit) {
+    private fun rtdb() = com.google.firebase.database.FirebaseDatabase
+        .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com").reference
+
+    private fun isoNow(): String {
+        val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
+        f.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        return f.format(java.util.Date())
+    }
+
+    private fun timeOf(v: Any?): Long {
+        return when (v) {
+            is Long -> v
+            is Int -> v.toLong()
+            is Double -> v.toLong()
+            is String -> {
+                try {
+                    val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
+                    f.timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    f.parse(v)?.time ?: 0L
+                } catch (e: Exception) { 0L }
+            }
+            else -> 0L
+        }
+    }
+
+    fun ensureChat(me: String, other: String, onReady: (String) -> Unit) {
+        onReady(chatIdFor(me, other))
+    }
+
+    /** إرسال زي الويب بالحرف: chat_messages + chat_user_lists للطرفين + إشعار للسيرفر الوسيط */
+    fun send(chatId: String, me: String, peer: String, text: String, onDone: (String?) -> Unit) {
+        val rt = rtdb()
         val now = System.currentTimeMillis()
         val msg = hashMapOf<String, Any>(
-            "from" to fromUid,
+            "sender" to normalize(me),
             "text" to text,
-            "ts" to now
+            "time" to isoNow(),
+            "seen" to false
         )
-        val chatRef = db.collection("chats").document(chatId)
-        chatRef.collection("messages").add(msg)
+        rt.child("chat_messages").child(chatId).child("msgs").push().setValue(msg)
             .addOnSuccessListener {
-                chatRef.update(
-                    mapOf(
-                        "lastText" to text,
-                        "lastTs" to now,
-                        "lastFrom" to fromUid
-                    )
-                )
+                for (k in listOf(normalize(me), canon(me))) {
+                    rt.child("chat_user_lists").child(k).child(canon(peer))
+                        .setValue(hashMapOf("peer" to canon(peer), "lastMsg" to text, "time" to now))
+                }
+                notifyPeer(peer, text, chatId)
                 onDone(null)
             }
-            .addOnFailureListener { e -> onDone(serverError(e)) }
+            .addOnFailureListener { e -> onDone(e.message ?: "مش قادر أبعت") }
     }
+
+    /** إشعار للطرف التاني عن طريق نفس الريلاي اللي الويب بيستخدمه. */
+    fun notifyPeer(peer: String, text: String, chatId: String) {
+        val user = auth.currentUser ?: return
+        val key = normalize(peer)
+        db.collection("usernames").document(key).get()
+            .addOnSuccessListener { u ->
+                val peerUid = u.getString("uid") ?: return@addOnSuccessListener
+                if (peerUid == user.uid) return@addOnSuccessListener
+                db.collection("tokens").document(peerUid).get()
+                    .addOnSuccessListener { t ->
+                        val tok = t.getString("token") ?: ""
+                        if (tok.isBlank()) return@addOnSuccessListener
+                        user.getIdToken(false).addOnSuccessListener { tr ->
+                            val body = org.json.JSONObject()
+                            body.put("type", "msg")
+                            body.put("targetToken", tok)
+                            body.put("chatId", chatId)
+                            body.put("fromUid", user.uid)
+                            body.put("fromName", meName)
+                            body.put("text", text)
+                            Thread {
+                                try {
+                                    val c = java.net.URL("https://mado-mail-api.vercel.app/api/push")
+                                        .openConnection() as java.net.HttpURLConnection
+                                    c.requestMethod = "POST"
+                                    c.setRequestProperty("Content-Type", "application/json")
+                                    c.setRequestProperty("Authorization", "Bearer " + tr.token)
+                                    c.doOutput = true
+                                    c.outputStream.use { it.write(body.toString().toByteArray()) }
+                                    c.responseCode
+                                    c.disconnect()
+                                } catch (e: Exception) { }
+                            }.start()
+                        }
+                    }
+            }
+    }
+
+    /** اسمي اللي بيتبعت في الإشعارات */
+    @Volatile
+    var meName: String = ""
 
     fun listenMessages(chatId: String, onData: (List<Map<String, Any?>>) -> Unit) {
-        db.collection("chats").document(chatId).collection("messages")
-            .orderBy("ts", Query.Direction.ASCENDING)
-            .limitToLast(200)
-            .addSnapshotListener { snap, _ ->
-                if (snap == null) return@addSnapshotListener
-                val list = ArrayList<Map<String, Any?>>()
-                for (d in snap.documents) {
-                    val m = hashMapOf<String, Any?>(
-                        "id" to d.id,
-                        "from" to d.getString("from"),
-                        "text" to d.getString("text"),
-                        "ts" to (d.getLong("ts") ?: 0L)
-                    )
-                    list.add(m)
+        rtdb().child("chat_messages").child(chatId).child("msgs")
+            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
+                    val list = ArrayList<Map<String, Any?>>()
+                    for (c in snap.children) {
+                        list.add(
+                            hashMapOf(
+                                "id" to c.key,
+                                "from" to (c.child("sender").getValue(String::class.java) ?: ""),
+                                "text" to (c.child("text").getValue(String::class.java) ?: ""),
+                                "ts" to timeOf(c.child("time").getValue()),
+                                "seen" to (c.child("seen").getValue(Boolean::class.java) ?: false)
+                            )
+                        )
+                    }
+                    onData(list)
                 }
-                onData(list)
-            }
+                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+            })
     }
 
-    fun listenChats(uid: String, onData: (List<ChatRow>) -> Unit) {
-        db.collection("chats")
-            .whereArrayContains("members", uid)
-            .addSnapshotListener { snap, _ ->
-                if (snap == null) return@addSnapshotListener
-                val rows = ArrayList<ChatRow>()
-                for (d in snap.documents) {
-                    val members = d.get("members") as? List<*> ?: continue
-                    val peer = members.firstOrNull { it != null && it.toString() != uid }?.toString() ?: continue
-                    @Suppress("UNCHECKED_CAST")
-                    val names = d.get("memberNames") as? Map<String, Any?> ?: emptyMap()
-                    rows.add(
-                        ChatRow(
-                            d.id,
-                            peer,
-                            names[peer]?.toString() ?: "مستخدم",
-                            d.getString("lastText") ?: "",
-                            d.getLong("lastTs") ?: 0L,
-                            d.getString("lastFrom") ?: ""
-                        )
-                    )
+    fun listenChats(me: String, onData: (List<ChatRow>) -> Unit) {
+        val rt = rtdb()
+        val merged = HashMap<String, ChatRow>()
+        val publish = { onData(merged.values.sortedByDescending { it.lastTs }) }
+        for (k in listOf(normalize(me), canon(me))) {
+            rt.child("chat_user_lists").child(k)
+                .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                    override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
+                        for (c in snap.children) {
+                            val peer = c.child("peer").getValue(String::class.java)
+                                ?: c.key ?: continue
+                            val last = c.child("lastMsg").getValue(String::class.java) ?: ""
+                            val ts = timeOf(c.child("time").getValue())
+                            merged[peer] = ChatRow(
+                                chatIdFor(normalize(me), peer),
+                                normalize(peer),
+                                canon(peer),
+                                last,
+                                ts,
+                                ""
+                            )
+                        }
+                        publish()
+                    }
+                    override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+                })
+        }
+    }
+
+    /** الحضور: online في chat_users مع onDisconnect يرجّعه false لو التطبيق اتقفل. */
+    fun presence(me: String, online: Boolean) {
+        val ref = rtdb().child("chat_users").child(normalize(me))
+        ref.child("online").setValue(online)
+        if (online) ref.child("online").onDisconnect().setValue(false)
+    }
+
+    fun watchPeerOnline(peer: String, onData: (Boolean) -> Unit) {
+        rtdb().child("chat_users").child(normalize(peer)).child("online")
+            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                    onData(s.getValue(Boolean::class.java) ?: false)
                 }
-                rows.sortByDescending { it.lastTs }
-                onData(rows)
-            }
+                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+            })
+    }
+
+    fun isBlocked(me: String, peer: String, onData: (Boolean) -> Unit) {
+        rtdb().child("chat_blocks").child(normalize(me)).child(canon(peer))
+            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                    onData(s.getValue(Boolean::class.java) ?: false)
+                }
+                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+            })
+    }
+
+    fun toggleBlock(me: String, peer: String, onData: (Boolean) -> Unit) {
+        val ref = rtdb().child("chat_blocks").child(normalize(me)).child(canon(peer))
+        ref.get().addOnSuccessListener { s ->
+            val now = s.getValue(Boolean::class.java) ?: false
+            ref.setValue(!now)
+            onData(!now)
+        }
     }
 
     fun saveToken(uid: String, token: String) {
