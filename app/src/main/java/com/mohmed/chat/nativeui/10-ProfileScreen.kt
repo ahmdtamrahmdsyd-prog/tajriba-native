@@ -1,5 +1,6 @@
 package com.mohmed.chat.nativeui
 
+import com.mohmed.chat.Layout
 import com.mohmed.chat.Theme
 
 import android.content.Context
@@ -109,7 +110,7 @@ object ProfileScreen {
         val card = FrameLayout(ctx)
         card.background = NativeStyle.Box(
             ctx,
-            NativeStyle.dp(ctx, 40f),
+            NativeStyle.dp(ctx, Layout.num("profile.card_radius_dp", 40f)),
             fillTop = CARD_TOP,
             fillBottom = CARD_BOT,
             strokeColor = CARD_LINE,
@@ -132,11 +133,12 @@ object ProfileScreen {
         root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // زر الإغلاق: absolute top-5 left-5
-        val close = NativeStyle.iconView(ctx, ICON_XMARK, 16f, CLOSE_TXT)
-        card.addView(close, place(close, 12f, 24f, 20f, 20f))
+        val close = NativeStyle.iconView(ctx, ICON_XMARK, Layout.num("profile.close_sp", 16f), CLOSE_TXT)
+        val closeDp = Layout.num("profile.close_dp", 20f)
+        card.addView(close, place(close, 12f, closeDp, closeDp, 20f))
 
         // العنوان + خط تحتيه
-        val title = label(ctx, m.title, 16f, WHITE, 900)
+        val title = label(ctx, m.title, Layout.num("profile.title_sp", 16f), WHITE, 900)
         card.addView(title, place(title, 300f, 24f, 29f, 29f))
         val line = View(ctx)
         line.setBackgroundColor(TITLE_LINE)
@@ -146,7 +148,7 @@ object ProfileScreen {
         val avFrame = FrameLayout(ctx)
         avFrame.background = NativeStyle.Box(
             ctx,
-            NativeStyle.dp(ctx, 24f),
+            NativeStyle.dp(ctx, Layout.num("profile.avatar_radius_dp", 24f)),
             fillSolid = AV_BG,
             strokeColor = AV_LINE,
             strokeWidthPx = NativeStyle.dp(ctx, 2f)
@@ -159,10 +161,11 @@ object ProfileScreen {
             iv.setImageBitmap(m.avatar)
             avFrame.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         } else {
-            val ini = label(ctx, m.initial.uppercase(), 30f, WHITE, 900)
+            val ini = label(ctx, m.initial.uppercase(), Layout.num("profile.avatar_initial_sp", 30f), WHITE, 900)
             avFrame.addView(ini, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        card.addView(avFrame, place(avFrame, 96f, 96f, 131f, 86f))
+        val avDp = Layout.num("profile.avatar_dp", 96f)
+        card.addView(avFrame, place(avFrame, avDp, avDp, 131f, 86f))
 
         val cam = NativeStyle.iconView(ctx, ICON_CAMERA, 12f, WHITE)
         cam.background = NativeStyle.Box(
@@ -179,16 +182,16 @@ object ProfileScreen {
 
         // حقول الاسم وكلمة المرور: px-4.5 py-3 rounded-2xl
         fun field(y: Float, text: CharSequence, color: Int): TextView {
-            val t = label(ctx, text, 12f, color, 400, Gravity.CENTER_VERTICAL or Gravity.RIGHT)
-            t.setPadding(dp(ctx, 18f), 0, dp(ctx, 18f), 0)
+            val t = label(ctx, text, Layout.num("profile.field_sp", 12f), color, 400, Gravity.CENTER_VERTICAL or Gravity.RIGHT)
+            t.setPadding(dp(ctx, Layout.num("profile.field_pad_x_dp", 18f)), 0, dp(ctx, Layout.num("profile.field_pad_x_dp", 18f)), 0)
             t.background = NativeStyle.Box(
                 ctx,
-                NativeStyle.dp(ctx, 16f),
+                NativeStyle.dp(ctx, Layout.num("profile.field_radius_dp", 16f)),
                 fillSolid = FIELD_BG,
                 strokeColor = FIELD_LINE,
                 strokeWidthPx = NativeStyle.dp(ctx, 1f)
             )
-            card.addView(t, place(t, 300f, 42f, 29f, y))
+            card.addView(t, place(t, 300f, Layout.num("profile.field_h_dp", 42f), 29f, y))
             return t
         }
         // الاسم + علامة التوثيق (لو الحساب موثّق): الاسم على اليمين والعلامه على شماله
