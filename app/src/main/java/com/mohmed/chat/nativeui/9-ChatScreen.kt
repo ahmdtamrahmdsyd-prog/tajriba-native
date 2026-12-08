@@ -126,7 +126,8 @@ object ChatScreen {
 
     fun build(ctx: Context, m: Model): View {
         val root = FrameLayout(ctx)
-        root.setBackgroundColor(BG)
+        // شفاف: الصفحه اللي حوالين الشاشه هي اللي بترسم الباترن (ChatPatternBg)، والخلفيه المصمتة كانت بتغطيه
+        root.setBackgroundColor(0x00000000)
 
         val col = LinearLayout(ctx)
         col.orientation = LinearLayout.VERTICAL
