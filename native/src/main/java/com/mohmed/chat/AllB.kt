@@ -326,6 +326,7 @@ class ChatRoomActivity : Activity() {
     private var recFile: java.io.File? = null
     private var recSecs = 0
     private var recDialog: android.app.Dialog? = null
+    private var recBar: RecBar.Holder? = null
     private var recHandler: android.os.Handler? = null
 
     private fun startVoice() {
@@ -363,62 +364,32 @@ class ChatRoomActivity : Activity() {
         recFile = f
         recSecs = 0
 
-        val d = android.app.Dialog(this)
-        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val card = LinearLayout(this)
-        card.orientation = LinearLayout.HORIZONTAL
-        card.gravity = Gravity.CENTER_VERTICAL
-        card.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        card.setPadding(NativeStyle.dpi(this, 12f), NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 12f), NativeStyle.dpi(this, 8f))
-        card.background = NativeStyle.Box(this, NativeStyle.dp(this, 22f), fillSolid = 0xFF0F172A.toInt(),
-            strokeColor = 0x33FFFFFF, strokeWidthPx = NativeStyle.dp(this, 1f))
-
-        val dot = View(this)
-        dot.background = NativeStyle.Box(this, NativeStyle.dp(this, 5f), fillSolid = 0xFFEF4444.toInt())
-        card.addView(dot, LinearLayout.LayoutParams(NativeStyle.dpi(this, 10f), NativeStyle.dpi(this, 10f)))
-
-        val timer = NativeStyle.text(this, "0:00", 13f, 0xFFFFFFFF.toInt(), 900)
-        timer.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        val tLp = LinearLayout.LayoutParams(0, NativeStyle.dpi(this, 38f), 1f)
-        tLp.marginStart = NativeStyle.dpi(this, 10f)
-        card.addView(timer, tLp)
-
-        val cancel = NativeStyle.text(this, "إلغاء", 11.5f, 0xFFFCA5A5.toInt(), 800)
-        cancel.gravity = Gravity.CENTER
-        cancel.background = NativeStyle.Box(this, NativeStyle.dp(this, 12f), fillSolid = 0xFF2A1216.toInt(),
-            strokeColor = 0x66F87171, strokeWidthPx = NativeStyle.dp(this, 1f))
-        card.addView(cancel, LinearLayout.LayoutParams(NativeStyle.dpi(this, 62f), NativeStyle.dpi(this, 38f)))
-
-        val sendB = NativeStyle.text(this, "إرسال", 11.5f, 0xFFFFFFFF.toInt(), 800)
-        sendB.gravity = Gravity.CENTER
-        sendB.background = NativeStyle.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(this, 12f))
-        val sLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 70f), NativeStyle.dpi(this, 38f))
-        sLp.marginStart = NativeStyle.dpi(this, 8f)
-        card.addView(sendB, sLp)
-
-        d.setContentView(card)
-        d.setCancelable(false)
-        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-        d.window?.setGravity(Gravity.BOTTOM)
-        val w = resources.displayMetrics.widthPixels
-        d.window?.setLayout(w - NativeStyle.dpi(this, 24f), ViewGroup.LayoutParams.WRAP_CONTENT)
-        d.show()
-        recDialog = d
+        val bar = RecBar.show(this, { finishRecording(false) }, { finishRecording(true) })
+        recBar = bar
+        recDialog = bar.dialog
 
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         recHandler = h
+        bar.setTime(0)
         val tick = object : Runnable {
             override fun run() {
                 recSecs++
-                timer.text = ChatMedia.fmtDur(recSecs)
+                recBar?.setTime(recSecs)
                 if (recSecs >= 120) { finishRecording(true); return }
                 h.postDelayed(this, 1000)
             }
         }
         h.postDelayed(tick, 1000)
 
-        cancel.setOnClickListener { finishRecording(false) }
-        sendB.setOnClickListener { finishRecording(true) }
+        val amp = object : Runnable {
+            override fun run() {
+                val rr = rec ?: return
+                val v = runCatching { rr.maxAmplitude / 32767f }.getOrDefault(0f)
+                recBar?.push(v)
+                h.postDelayed(this, 110)
+            }
+        }
+        h.postDelayed(amp, 110)
     }
 
     private fun stopRecorder() {
@@ -435,6 +406,8 @@ class ChatRoomActivity : Activity() {
     private fun finishRecording(sendIt: Boolean) {
         val secs = recSecs
         stopRecorder()
+        recBar?.dismiss()
+        recBar = null
         recDialog?.dismiss()
         recDialog = null
         val f = recFile

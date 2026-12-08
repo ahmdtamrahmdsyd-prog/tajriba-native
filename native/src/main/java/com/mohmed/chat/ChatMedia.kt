@@ -232,72 +232,73 @@ object ChatMedia {
 
     /** مشغل الرساله الصوتيه: زرار تشغيل/وقف + شريط + المده، زي الويب. */
     fun voiceView(ctx: Context, dataUrl: String, dur: Int, mine: Boolean): View {
-        val row = LinearLayout(ctx)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = android.view.Gravity.CENTER_VERTICAL
-        row.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val k = key(dataUrl)
+        val view = VoiceBubbleView(ctx, dur, mine, dataUrl.hashCode(), {})
+        val holder = FrameLayout(ctx)
+        holder.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (playingKey == k && player != null) view.playing = runCatching { player!!.isPlaying }.getOrDefault(false)
 
-        val btn = TextView(ctx)
-        btn.text = "\u25B6"
-        btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
-        btn.setTextColor(if (mine) 0xFFFFFFFF.toInt() else 0xFFC4B5FD.toInt())
-        btn.gravity = android.view.Gravity.CENTER
-        btn.includeFontPadding = false
-        btn.background = if (mine) NativeStyle.Box(ctx, NativeStyle.dp(ctx, 17f), fillSolid = 0x33FFFFFF)
-        else NativeStyle.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 17f))
-        row.addView(btn, LinearLayout.LayoutParams(NativeStyle.dpi(ctx, 34f), NativeStyle.dpi(ctx, 34f)))
-
-        val bar = View(ctx)
-        bar.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 2f),
-            fillSolid = if (mine) 0x66FFFFFF else 0x33FFFFFF)
-        val bLp = LinearLayout.LayoutParams(0, NativeStyle.dpi(ctx, 4f), 1f)
-        bLp.marginStart = NativeStyle.dpi(ctx, 9f)
-        bLp.marginEnd = NativeStyle.dpi(ctx, 9f)
-        row.addView(bar, bLp)
-
-        val t = TextView(ctx)
-        t.text = fmtDur(dur)
-        t.typeface = NativeStyle.cairo(ctx, 700)
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10.5f)
-        t.setTextColor(if (mine) 0xE6FFFFFF.toInt() else 0xFFC4B5FD.toInt())
-        t.includeFontPadding = false
-        t.gravity = android.view.Gravity.CENTER
-        row.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        btn.setOnClickListener {
-            val k = key(dataUrl)
-            if (playingKey == k && player != null) {
+        val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+        val prog = object : Runnable {
+            override fun run() {
                 val mp = player
-                if (mp!!.isPlaying) { runCatching { mp.pause() }; btn.text = "\u25B6" }
-                else { runCatching { mp.start() }; btn.text = "\u23F8" }
-                return@setOnClickListener
+                if (mp != null && playingKey == k) {
+                    val total = Math.max(1, if (dur > 0) dur else runCatching { mp.duration / 1000 }.getOrDefault(1))
+                    view.progress = Math.min(1f, (runCatching { mp.currentPosition }.getOrDefault(0) / 1000f) / total)
+                    view.playing = runCatching { mp.isPlaying }.getOrDefault(false)
+                    ticker.postDelayed(this, 120L)
+                } else {
+                    view.playing = false
+                }
+            }
+        }
+
+        val tap = View.OnClickListener {
+            if (playingKey == k && player != null) {
+                val mp = player!!
+                if (runCatching { mp.isPlaying }.getOrDefault(false)) {
+                    runCatching { mp.pause() }
+                    view.playing = false
+                } else {
+                    runCatching { mp.start() }
+                    view.playing = true
+                    ticker.post(prog)
+                }
+                return@OnClickListener
             }
             runCatching { player?.release() }
             player = null
             playingKey = ""
-            btn.text = "\u25B6"
+            view.progress = 0f
             val f = voiceFile(ctx, dataUrl)
             if (f == null) {
                 android.widget.Toast.makeText(ctx, "مش قادر أشغل الرساله", android.widget.Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+                return@OnClickListener
             }
             val mp = android.media.MediaPlayer()
             val ok = runCatching {
                 mp.setDataSource(f.absolutePath)
-                mp.setOnCompletionListener { btn.text = "\u25B6" }
+                mp.setOnCompletionListener {
+                    view.playing = false
+                    view.progress = 0f
+                    ticker.removeCallbacksAndMessages(null)
+                }
                 mp.prepare()
                 mp.start()
             }.isSuccess
             if (ok) {
                 player = mp
                 playingKey = k
-                btn.text = "\u23F8"
+                view.playing = true
+                ticker.post(prog)
             } else {
                 runCatching { mp.release() }
                 android.widget.Toast.makeText(ctx, "مش قادر أشغل الرساله", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
-        return row
+        view.setOnClickListener(tap)
+        holder.setOnClickListener(tap)
+        return holder
     }
 
     fun confirm(ctx: Context, dataUrl: String, onSend: () -> Unit) {
