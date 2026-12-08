@@ -440,7 +440,7 @@ class CallActivity : Activity() {
                     }
                 } else {
                     ticker.removeCallbacks(noAnswerTick)
-                    ticker.postDelayed(noAnswerTick, 45000L)
+                    ticker.postDelayed(noAnswerTick, 180000L)
                     CallAudio.startOutgoing(this, me, peer) { err ->
                         if (err != null) runOnUiThread { statusView?.text = err }
                     }
