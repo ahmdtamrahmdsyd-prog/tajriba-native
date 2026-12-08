@@ -121,8 +121,8 @@ object ProfileScreen {
         val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
         val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
         // الكارت بياخد عرض الشاشه الحقيقي، فالمحتوى بيتقاس بنفس النسبه (مش 358 ثابته)
-        sx = cardW.toFloat() / dp(ctx, CARD_W).toFloat()
-        sy = cardH.toFloat() / dp(ctx, CARD_H).toFloat()
+        sx = cardW.toFloat() / CARD_W
+        sy = cardH.toFloat() / CARD_H
         root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // زر الإغلاق: absolute top-5 left-5

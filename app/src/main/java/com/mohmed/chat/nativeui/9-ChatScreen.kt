@@ -362,7 +362,8 @@ object ChatScreen {
     private fun rowView(ctx: Context, m: Msg, first: Boolean): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = if (m.me) Gravity.RIGHT else Gravity.LEFT
+        // واتساب عربي: رسايلي على الشمال، والجايه على اليمين
+        row.gravity = if (m.me) Gravity.LEFT else Gravity.RIGHT
         row.setPadding(dp(ctx, 2f), 0, dp(ctx, 2f), 0)
         row.clipChildren = false
 
@@ -402,6 +403,8 @@ object ChatScreen {
             vLp.bottomMargin = dp(ctx, 2f)
             bub.addView(v, vLp)
         } else if (isImg) {
+            bub.setPadding(0, 0, 0, 0)
+            bub.background = null
             val holder = ChatMedia.bubbleView(ctx, media, dp(ctx, 240f), dp(ctx, 320f))
             holder.setOnClickListener { ChatMedia.open(ctx, media) }
             val hLp = LinearLayout.LayoutParams(dp(ctx, 240f), dp(ctx, 172f))

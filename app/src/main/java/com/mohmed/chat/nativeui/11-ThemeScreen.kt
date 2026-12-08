@@ -236,10 +236,10 @@ object ThemeScreen {
         card.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val dm = ctx.resources.displayMetrics
         val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
-        sx = cardW.toFloat() / dp(ctx, CARD_W).toFloat()
+        sx = cardW.toFloat() / CARD_W
         val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
         // الكارت بيتصغّر على الشاشات الأصغر، فالمحتوى لازم يتصغّر معاه بنفس النسبه
-        sy = cardH.toFloat() / dp(ctx, CARD_H).toFloat()
+        sy = cardH.toFloat() / CARD_H
         root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // ===== الهيدر =====
