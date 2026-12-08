@@ -43,6 +43,25 @@ fun decodeAvatarB64(raw: String?): android.graphics.Bitmap? {
     } catch (e: Exception) { null }
 }
 
+/** خلفية المحادثة المختاره من شاشة السمات — محفوظه على الجهاز. */
+object ChatLook {
+    private const val PREFS = "app_look"
+    private const val KEY = "chat_theme"
+
+    @Volatile var themeKey: String = "dark"
+
+    fun load(ctx: android.content.Context) {
+        themeKey = ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getString(KEY, "dark") ?: "dark"
+    }
+
+    fun save(ctx: android.content.Context, key: String) {
+        themeKey = key
+        ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putString(KEY, key).apply()
+    }
+}
+
 /** خلفية المحادثة: تدرج بنفسجي داكن + نمط نقطي خفيف زي واتساب، البابلز تفضل مقروءة. */
 class ChatPatternBg : android.graphics.drawable.Drawable() {
     private val base = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -59,12 +78,23 @@ class ChatPatternBg : android.graphics.drawable.Drawable() {
         c.drawCircle(14f, 42f, 1f, p)
     }
 
+    /** ألوان التدرج: سمة المستخدم لو مختار غير الداكن، وإلا من مستند الثيم */
+    private fun stops(): IntArray {
+        val th = ThemeScreen.THEMES.firstOrNull { it.key == ChatLook.themeKey && it.key != "dark" }
+        if (th != null) return th.stops
+        return intArrayOf(
+            Theme.color("chat_bg_top", 0xFF100D22.toInt()),
+            Theme.color("chat_bg_mid", 0xFF08060F.toInt()),
+            Theme.color("chat_bg_bottom", 0xFF050508.toInt())
+        )
+    }
+
     override fun draw(canvas: android.graphics.Canvas) {
         val r = bounds
         if (r.isEmpty) return
         val g = android.graphics.LinearGradient(
             0f, r.top.toFloat(), 0f, r.bottom.toFloat(),
-            intArrayOf(Theme.color("chat_bg_top", 0xFF100D22.toInt()), Theme.color("chat_bg_mid", 0xFF08060F.toInt()), Theme.color("chat_bg_bottom", 0xFF050508.toInt())),
+            stops(),
             floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP
         )
         base.shader = g

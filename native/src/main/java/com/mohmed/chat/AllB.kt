@@ -644,16 +644,29 @@ class ProfileActivity : Activity() {
     }
 }
 
-/** سمة الدردشة: الشاشة المعتمدة زي ما هي. */
+/** سمة الدردشة: اختيار الخلفيه بيحفظ ويطبّق على المحادثه على طول. */
 class ThemeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = ThemeScreen.build(this, ThemeScreen.Model())
+        ChatLook.load(this)
+        val root = ThemeScreen.build(this, ThemeScreen.Model(current = ChatLook.themeKey))
         setContentView(root)
         root.findText(ThemeScreen.ICON_XMARK)?.setOnClickListener { finish() }
-        // زرار الإعاده مش بيقفل الشاشه: بيقول بصراحه إن التغيير لسه مش متاح
+        // كل تايل بيثبت سمته
+        ThemeScreen.THEMES.forEach { th ->
+            val lbl = root.findText(th.name) ?: return@forEach
+            val apply = View.OnClickListener {
+                ChatLook.save(this, th.key)
+                android.widget.Toast.makeText(this, "تم تغيير خلفية المحادثة", android.widget.Toast.LENGTH_SHORT).show()
+                recreate()
+            }
+            lbl.setOnClickListener(apply)
+            (lbl.parent as? View)?.setOnClickListener(apply)
+        }
         root.findText(ThemeScreen.Model().resetLabel)?.setOnClickListener {
-            android.widget.Toast.makeText(this, "تغيير الخلفيه لسه مش متاح في النسخه دي", android.widget.Toast.LENGTH_SHORT).show()
+            ChatLook.save(this, "dark")
+            android.widget.Toast.makeText(this, "رجعت الخلفية الافتراضية", android.widget.Toast.LENGTH_SHORT).show()
+            recreate()
         }
     }
 }
