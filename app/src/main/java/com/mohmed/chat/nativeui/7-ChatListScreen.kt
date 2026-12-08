@@ -291,6 +291,32 @@ object ChatListScreen {
                     hdr.addView(newBtn, LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f)))
             }
         }
+        // أزرار من مستند الشاشات: مكانها وأيقونتها وشاشتها من السيرفر، من غير بيلد
+        val hostAct = ctx as? android.app.Activity
+        if (hostAct != null) {
+            for (sb in com.mohmed.chat.Screens.buttons("chat_list.header")) {
+                val sbView = s.iconView(
+                    ctx,
+                    sb.icon.ifBlank { "\uF013" },
+                    Layout.num("chat_list.header.server_icon_sp", 15f),
+                    HEAD_BTN_ICON
+                )
+                sbView.background = NativeStyle.Box(ctx, s.dp(ctx, 14f), fillSolid = HEAD_BTN_BG, strokeColor = HEAD_BTN_LINE)
+                sbView.setOnClickListener { com.mohmed.chat.Screens.run(hostAct, sb) }
+                val sbLp = LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f))
+                sbLp.marginStart = s.dpi(ctx, 8f)
+                hdr.addView(sbView, sbLp)
+            }
+        }
+        // الأدمن: صندوق الرسائل جوه التطبيق على طول
+        if (hostAct != null && com.mohmed.chat.Store.meName.trim().removePrefix("@").equals("admin", true)) {
+            val inb = s.iconView(ctx, "\uF0E0", Layout.num("chat_list.header.inbox_icon_sp", 15f), HEAD_BTN_ICON)
+            inb.background = NativeStyle.Box(ctx, s.dp(ctx, 14f), fillSolid = HEAD_BTN_BG, strokeColor = HEAD_BTN_LINE)
+            inb.setOnClickListener { com.mohmed.chat.Screens.inbox(hostAct) }
+            val inbLp = LinearLayout.LayoutParams(s.dpi(ctx, 42f), s.dpi(ctx, 42f))
+            inbLp.marginStart = s.dpi(ctx, 8f)
+            hdr.addView(inb, inbLp)
+        }
         // ترتيب بصري: الاسم في النص، الزرار شمال، الأفاتار يمين (زي الصفحه RTL)
 
         // ===== شريط الحالات =====
