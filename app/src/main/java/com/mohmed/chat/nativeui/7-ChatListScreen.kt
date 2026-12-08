@@ -378,8 +378,7 @@ object ChatListScreen {
         list.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 8f), s.dpi(ctx, 16f), s.dpi(ctx, 96f))
         col.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         m.rows.forEachIndexed { i, row ->
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 84f))
-            if (i > 0) lp.topMargin = s.dpi(ctx, 10f)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 72f))
             val rv = rowView(ctx, row)
             rv.setOnClickListener { h.onRow(i) }
             rv.setOnLongClickListener {
@@ -391,6 +390,14 @@ object ChatListScreen {
                 true
             }
             list.addView(rv, lp)
+            if (i < m.rows.size - 1) {
+                // فاصل 1dp بيبدأ من حد النص ويسيب الأفاتار (52 + 14)
+                val dv = View(ctx)
+                dv.background = NativeStyle.Box(ctx, 0f, fillSolid = 0x14FFFFFF)
+                val dlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 1f))
+                dlp.rightMargin = s.dpi(ctx, 66f)
+                list.addView(dv, dlp)
+            }
         }
         if (m.rows.isEmpty() && m.emptyText.isNotBlank()) {
             val et = s.text(ctx, m.emptyText, 11.5f, MUTED, 600)
@@ -449,11 +456,9 @@ object ChatListScreen {
         card.orientation = LinearLayout.HORIZONTAL
         card.gravity = Gravity.CENTER_VERTICAL
         card.setPadding(s.dpi(ctx, 14f), s.dpi(ctx, 12f), s.dpi(ctx, 14f), s.dpi(ctx, 12f))
-        card.clipToOutline = true
-        card.background = NativeStyle.Box(
-            ctx, s.dp(ctx, 22f),
-            fillTop = ROW_TOP, fillBottom = ROW_BOTTOM, strokeColor = ROW_LINE,
-            glowColor = 0xCC000000.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 50f), glowSpread = -s.dp(ctx, 10f)
+        // صف مسطح زي واتساب: من غير كارت ولا وميض أبيض، ريبـل بس
+        card.background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x24FFFFFF), null, null
         )
 
         // الأفاتار على اليمين (RTL): بنضيفه الأول في تخطيط LTR ونظبط الأوزان
