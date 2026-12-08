@@ -122,14 +122,16 @@ class ChatRoomActivity : Activity() {
         val myUid = Store.uid()
         val list = msgs.mapNotNull { m ->
             val text = m["text"] as? String ?: ""
-            val media = m["mediaUrl"] as? String
+            val media = (m["mediaUrl"] as? String) ?: (m["audioData"] as? String)
+            val dur = (m["dur"] as? Long)?.toInt() ?: ((m["dur"] as? Double)?.toInt() ?: 0)
             if (text.isBlank() && media.isNullOrBlank()) return@mapNotNull null
             ChatScreen.Msg(
                 text = text,
                 time = clockTime((m["ts"] as? Long) ?: 0L),
                 me = (m["from"] as? String) == Store.canon(Store.meName),
                 mediaType = m["type"] as? String,
-                media = media
+                media = media,
+                dur = dur
             )
         }
         val blockedNow = iBlockedThem || theyBlockedMe
@@ -208,7 +210,7 @@ class ChatRoomActivity : Activity() {
         })
         micBtn?.setOnClickListener {
             if (!ed.text.isNullOrBlank()) send(ed)
-            else Toast.makeText(this, "الرسايل الصوتيه لسه مش متاحه", Toast.LENGTH_SHORT).show()
+            else startVoice()
         }
         // زرار الإيموجي بيفتح اللوحه زي الصفحه
         root.findText(ChatScreen.ICON_SMILE)?.setOnClickListener { showEmoji(ed) }
@@ -315,6 +317,149 @@ class ChatRoomActivity : Activity() {
                         if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
                     }
                 }
+            }
+        }.start()
+    }
+
+    // ===== الرسايل الصوتيه: إذن عند الضغط، تسجيل، مؤقت مع إلغاء وإرسال =====
+    private var rec: android.media.MediaRecorder? = null
+    private var recFile: java.io.File? = null
+    private var recSecs = 0
+    private var recDialog: android.app.Dialog? = null
+    private var recHandler: android.os.Handler? = null
+
+    private fun startVoice() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 92)
+            return
+        }
+        if (rec != null) return
+        runCatching { beginRecording() }.onFailure {
+            stopRecorder()
+            Toast.makeText(this, "مش قادر أبدأ التسجيل، اتأكد إن المايك مش مستخدم في حاجه تانيه", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 92) return
+        if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) startVoice()
+        else Toast.makeText(this, "من غير إذن المايك مش هينفع أسجل رساله صوتيه", Toast.LENGTH_LONG).show()
+    }
+
+    private fun beginRecording() {
+        val f = java.io.File(cacheDir, "rec_" + System.currentTimeMillis() + ".m4a")
+        val r = if (android.os.Build.VERSION.SDK_INT >= 31) android.media.MediaRecorder(this) else android.media.MediaRecorder()
+        r.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+        r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+        r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+        r.setAudioEncodingBitRate(64000)
+        r.setAudioSamplingRate(44100)
+        r.setOutputFile(f.absolutePath)
+        r.prepare()
+        r.start()
+        rec = r
+        recFile = f
+        recSecs = 0
+
+        val d = android.app.Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.HORIZONTAL
+        card.gravity = Gravity.CENTER_VERTICAL
+        card.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        card.setPadding(NativeStyle.dpi(this, 12f), NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 12f), NativeStyle.dpi(this, 8f))
+        card.background = NativeStyle.Box(this, NativeStyle.dp(this, 22f), fillSolid = 0xFF0F172A.toInt(),
+            strokeColor = 0x33FFFFFF, strokeWidthPx = NativeStyle.dp(this, 1f))
+
+        val dot = View(this)
+        dot.background = NativeStyle.Box(this, NativeStyle.dp(this, 5f), fillSolid = 0xFFEF4444.toInt())
+        card.addView(dot, LinearLayout.LayoutParams(NativeStyle.dpi(this, 10f), NativeStyle.dpi(this, 10f)))
+
+        val timer = NativeStyle.text(this, "0:00", 13f, 0xFFFFFFFF.toInt(), 900)
+        timer.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        val tLp = LinearLayout.LayoutParams(0, NativeStyle.dpi(this, 38f), 1f)
+        tLp.marginStart = NativeStyle.dpi(this, 10f)
+        card.addView(timer, tLp)
+
+        val cancel = NativeStyle.text(this, "إلغاء", 11.5f, 0xFFFCA5A5.toInt(), 800)
+        cancel.gravity = Gravity.CENTER
+        cancel.background = NativeStyle.Box(this, NativeStyle.dp(this, 12f), fillSolid = 0xFF2A1216.toInt(),
+            strokeColor = 0x66F87171, strokeWidthPx = NativeStyle.dp(this, 1f))
+        card.addView(cancel, LinearLayout.LayoutParams(NativeStyle.dpi(this, 62f), NativeStyle.dpi(this, 38f)))
+
+        val sendB = NativeStyle.text(this, "إرسال", 11.5f, 0xFFFFFFFF.toInt(), 800)
+        sendB.gravity = Gravity.CENTER
+        sendB.background = NativeStyle.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(this, 12f))
+        val sLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 70f), NativeStyle.dpi(this, 38f))
+        sLp.marginStart = NativeStyle.dpi(this, 8f)
+        card.addView(sendB, sLp)
+
+        d.setContentView(card)
+        d.setCancelable(false)
+        d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        d.window?.setGravity(Gravity.BOTTOM)
+        val w = resources.displayMetrics.widthPixels
+        d.window?.setLayout(w - NativeStyle.dpi(this, 24f), ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.show()
+        recDialog = d
+
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        recHandler = h
+        val tick = object : Runnable {
+            override fun run() {
+                recSecs++
+                timer.text = ChatMedia.fmtDur(recSecs)
+                if (recSecs >= 120) { finishRecording(true); return }
+                h.postDelayed(this, 1000)
+            }
+        }
+        h.postDelayed(tick, 1000)
+
+        cancel.setOnClickListener { finishRecording(false) }
+        sendB.setOnClickListener { finishRecording(true) }
+    }
+
+    private fun stopRecorder() {
+        recHandler?.removeCallbacksAndMessages(null)
+        recHandler = null
+        val r = rec
+        rec = null
+        if (r != null) {
+            runCatching { r.stop() }
+            runCatching { r.release() }
+        }
+    }
+
+    private fun finishRecording(sendIt: Boolean) {
+        val secs = recSecs
+        stopRecorder()
+        recDialog?.dismiss()
+        recDialog = null
+        val f = recFile
+        recFile = null
+        if (f == null) return
+        if (!sendIt || secs < 1) {
+            runCatching { f.delete() }
+            if (sendIt) Toast.makeText(this, "التسجيل قصير جدًا", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Thread {
+            val bytes = runCatching { f.readBytes() }.getOrNull()
+            runOnUiThread {
+                if (!alive) { runCatching { f.delete() }; return@runOnUiThread }
+                if (bytes == null || bytes.isEmpty()) {
+                    Toast.makeText(this, "مش قادر أقرا التسجيل، جرّب تاني", Toast.LENGTH_SHORT).show()
+                    runCatching { f.delete() }
+                    return@runOnUiThread
+                }
+                val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                val url = "data:audio/mp4;base64," + b64
+                Store.sendAudio(chatId, Store.meName, peerUid, url, secs) { err ->
+                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                }
+                runCatching { f.delete() }
             }
         }.start()
     }

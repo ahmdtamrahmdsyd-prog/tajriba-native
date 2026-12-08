@@ -22,6 +22,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import com.mohmed.chat.nativeui.NativeStyle
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -209,6 +210,96 @@ object ChatMedia {
     }
 
     /** معاينه قبل الإرسال زي مودال الويب: الصوره + إرسال/إلغاء. */
+    // ===== الرسايل الصوتيه =====
+    private var player: android.media.MediaPlayer? = null
+    private var playingKey = ""
+
+    fun fmtDur(sec: Int): String {
+        val s = if (sec < 0) 0 else sec
+        val m = s / 60
+        val r = s % 60
+        return "" + m + ":" + (if (r < 10) "0" else "") + r
+    }
+
+    /** فايل مؤقت للصوت جوه الكاش، بيتكتب مره واحده لكل مقطع. */
+    private fun voiceFile(ctx: Context, dataUrl: String): java.io.File? = runCatching {
+        val b64 = if (dataUrl.contains(",")) dataUrl.substring(dataUrl.indexOf(",") + 1) else dataUrl
+        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        val f = java.io.File(ctx.cacheDir, "vn_" + key(dataUrl) + ".m4a")
+        if (!f.exists() || f.length() != bytes.size.toLong()) f.writeBytes(bytes)
+        f
+    }.getOrNull()
+
+    /** مشغل الرساله الصوتيه: زرار تشغيل/وقف + شريط + المده، زي الويب. */
+    fun voiceView(ctx: Context, dataUrl: String, dur: Int, mine: Boolean): View {
+        val row = LinearLayout(ctx)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = android.view.Gravity.CENTER_VERTICAL
+        row.layoutDirection = View.LAYOUT_DIRECTION_RTL
+
+        val btn = TextView(ctx)
+        btn.text = "\u25B6"
+        btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+        btn.setTextColor(if (mine) 0xFFFFFFFF.toInt() else 0xFFC4B5FD.toInt())
+        btn.gravity = android.view.Gravity.CENTER
+        btn.includeFontPadding = false
+        btn.background = if (mine) NativeStyle.Box(ctx, NativeStyle.dp(ctx, 17f), fillSolid = 0x33FFFFFF)
+        else NativeStyle.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 17f))
+        row.addView(btn, LinearLayout.LayoutParams(NativeStyle.dpi(ctx, 34f), NativeStyle.dpi(ctx, 34f)))
+
+        val bar = View(ctx)
+        bar.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 2f),
+            fillSolid = if (mine) 0x66FFFFFF else 0x33FFFFFF)
+        val bLp = LinearLayout.LayoutParams(0, NativeStyle.dpi(ctx, 4f), 1f)
+        bLp.marginStart = NativeStyle.dpi(ctx, 9f)
+        bLp.marginEnd = NativeStyle.dpi(ctx, 9f)
+        row.addView(bar, bLp)
+
+        val t = TextView(ctx)
+        t.text = fmtDur(dur)
+        t.typeface = NativeStyle.cairo(ctx, 700)
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+        t.setTextColor(if (mine) 0xE6FFFFFF.toInt() else 0xFFC4B5FD.toInt())
+        t.includeFontPadding = false
+        t.gravity = android.view.Gravity.CENTER
+        row.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        btn.setOnClickListener {
+            val k = key(dataUrl)
+            if (playingKey == k && player != null) {
+                val mp = player
+                if (mp!!.isPlaying) { runCatching { mp.pause() }; btn.text = "\u25B6" }
+                else { runCatching { mp.start() }; btn.text = "\u23F8" }
+                return@setOnClickListener
+            }
+            runCatching { player?.release() }
+            player = null
+            playingKey = ""
+            btn.text = "\u25B6"
+            val f = voiceFile(ctx, dataUrl)
+            if (f == null) {
+                android.widget.Toast.makeText(ctx, "مش قادر أشغل الرساله", android.widget.Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val mp = android.media.MediaPlayer()
+            val ok = runCatching {
+                mp.setDataSource(f.absolutePath)
+                mp.setOnCompletionListener { btn.text = "\u25B6" }
+                mp.prepare()
+                mp.start()
+            }.isSuccess
+            if (ok) {
+                player = mp
+                playingKey = k
+                btn.text = "\u23F8"
+            } else {
+                runCatching { mp.release() }
+                android.widget.Toast.makeText(ctx, "مش قادر أشغل الرساله", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        return row
+    }
+
     fun confirm(ctx: Context, dataUrl: String, onSend: () -> Unit) {
         val b = decode(dataUrl) ?: return
         val d = Dialog(ctx)
