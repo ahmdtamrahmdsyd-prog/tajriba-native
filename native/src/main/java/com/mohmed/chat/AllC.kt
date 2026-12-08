@@ -85,109 +85,44 @@ class ChatPatternBg : android.graphics.drawable.Drawable() {
 /** شاشة المكالمة الواردة: بترن وبتعرض المتصل، والرد/الرفض بيتكتبوا في مستند المكالمة. */
 class IncomingCallActivity : Activity() {
 
-    private var ringtone: android.media.Ringtone? = null
     private var callId: String = ""
     private var callerName: String = ""
+    private var finished = false
+    private val timeout = android.os.Handler(android.os.Looper.getMainLooper())
+    private val timeoutRun = Runnable { if (!finished) finishCall("missed") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         callId = intent.getStringExtra("call_id").orEmpty()
         callerName = intent.getStringExtra("caller_name").orEmpty().ifBlank { "مستخدم" }
-        val caller = callerName
         if (intent.getBooleanExtra("auto_accept", false)) { finishCall("accepted"); return }
         if (intent.getBooleanExtra("auto_decline", false)) { finishCall("declined"); return }
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         }
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.gravity = Gravity.CENTER_HORIZONTAL
-        root.setBackgroundColor(0xFF07060F.toInt())
-        root.setPadding(56, 160, 56, 96)
-        setContentView(root)
-
-        val av = TextView(this)
-        av.text = caller.removePrefix("@").take(1).uppercase()
-        av.typeface = NativeStyle.cairo(this, 900)
-        av.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 40f)
-        av.setTextColor(Color.WHITE)
-        av.gravity = Gravity.CENTER
-        av.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(this, 32f)
+        CallScreenUi.build(
+            ctx = this,
+            peerName = callerName,
+            state = "مكالمة صوتية واردة...",
+            incoming = true,
+            onAccept = { finishCall("accepted") },
+            onReject = { finishCall("declined") }
         )
-        root.addView(av, LinearLayout.LayoutParams(NativeStyle.dpi(this, 112f), NativeStyle.dpi(this, 112f)))
-
-        val name = TextView(this)
-        name.text = caller
-        name.typeface = NativeStyle.cairo(this, 900)
-        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22f)
-        name.setTextColor(Color.WHITE)
-        name.gravity = Gravity.CENTER
-        val nLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        nLp.topMargin = NativeStyle.dpi(this, 26f)
-        root.addView(name, nLp)
-
-        val sub = TextView(this)
-        sub.text = "مكالمة صوتية واردة..."
-        sub.typeface = NativeStyle.cairo(this, 600)
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
-        sub.setTextColor(0xFF94A3B8.toInt())
-        sub.gravity = Gravity.CENTER
-        val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        sLp.topMargin = NativeStyle.dpi(this, 8f)
-        root.addView(sub, sLp)
-
-        val spacer = View(this)
-        root.addView(spacer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER
-
-        val decline = TextView(this)
-        decline.text = "رفض"
-        decline.typeface = NativeStyle.cairo(this, 900)
-        decline.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-        decline.setTextColor(Color.WHITE)
-        decline.gravity = Gravity.CENTER
-        decline.background = NativeStyle.Box(this, NativeStyle.dp(this, 20f), fillSolid = 0xFFBE123C.toInt())
-        decline.setOnClickListener { finishCall("declined") }
-
-        val accept = TextView(this)
-        accept.text = "رد"
-        accept.typeface = NativeStyle.cairo(this, 900)
-        accept.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-        accept.setTextColor(Color.WHITE)
-        accept.gravity = Gravity.CENTER
-        accept.background = NativeStyle.Box(this, NativeStyle.dp(this, 20f), fillSolid = 0xFF059669.toInt())
-        accept.setOnClickListener { finishCall("accepted") }
-
-        val dLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 120f), NativeStyle.dpi(this, 54f))
-        val aLp = LinearLayout.LayoutParams(NativeStyle.dpi(this, 120f), NativeStyle.dpi(this, 54f))
-        aLp.marginStart = NativeStyle.dpi(this, 16f)
-        row.addView(decline, dLp)
-        row.addView(accept, aLp)
-        root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        try {
-            ringtone = android.media.RingtoneManager.getRingtone(
-                this, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
-            )
-            ringtone?.play()
-        } catch (e: Exception) { }
+        try { Ring.stop(this) } catch (ignored: Exception) {}
+        timeout.postDelayed(timeoutRun, Ring.RING_MS)
     }
 
     private fun finishCall(state: String) {
-        try { ringtone?.stop() } catch (e: Exception) { }
-        // الرنه اللي شغاله من خدمة الإشعارات (لو الشاشه فتحت من إشعار والتطبيق كان مقفول)
+        if (finished) return
+        finished = true
+        timeout.removeCallbacks(timeoutRun)
         try { Ring.stop(this) } catch (e: Exception) { }
         try {
             val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             if (callId.isNotBlank()) nm.cancel(callId.hashCode())
         } catch (e: Exception) { }
         if (state == "accepted") {
-            // نفتح شاشة المكالمه، وهي اللي بتقرا الـoffer وتبعت الـanswer وبتشغّل الصوت
             startActivity(Intent(this, CallActivity::class.java).apply {
                 putExtra("call_id", callId)
                 putExtra("peer_name", callerName)
@@ -204,7 +139,7 @@ class IncomingCallActivity : Activity() {
     }
 
     override fun onDestroy() {
-        try { ringtone?.stop() } catch (e: Exception) { }
+        timeout.removeCallbacks(timeoutRun)
         try { Ring.stop(this) } catch (e: Exception) { }
         super.onDestroy()
     }

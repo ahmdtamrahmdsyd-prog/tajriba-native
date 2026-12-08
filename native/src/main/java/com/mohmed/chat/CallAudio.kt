@@ -310,7 +310,7 @@ object CallAudio {
     }
 }
 
-/** شاشة المكالمه: الاسم + الحاله + كتم + إنهاء. الصوت نفسه من CallAudio. */
+/** شاشة المكالمه بشكل واتساب. الصوت نفسه من CallAudio. */
 class CallActivity : Activity() {
 
     private var statusView: android.widget.TextView? = null
@@ -318,6 +318,18 @@ class CallActivity : Activity() {
     private var incoming = false
     private var cid = ""
     private var ready = false
+    private var connectedAt = 0L
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            val s = statusView ?: return
+            if (connectedAt > 0L) {
+                val secs = ((System.currentTimeMillis() - connectedAt) / 1000L).toInt()
+                s.text = "المدة " + CallScreenUi.clock(secs)
+                ticker.postDelayed(this, 1000L)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -329,93 +341,46 @@ class CallActivity : Activity() {
             setTurnScreenOn(true)
         }
 
-        val NS = com.mohmed.chat.nativeui.NativeStyle
-        val root = android.widget.FrameLayout(this)
-        root.background = NS.Box(this, 0f, fillTop = 0xFF2A1B54.toInt(), fillBottom = 0xFF07060F.toInt())
-        setContentView(root)
+        statusView = CallScreenUi.build(
+            ctx = this,
+            peerName = peer,
+            state = if (incoming) "جاري الرد..." else "جاري الاتصال...",
+            incoming = false,
+            onMute = { m -> CallAudio.setMuted(m) },
+            onSpeaker = { on ->
+                runCatching {
+                    val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+                    am.isSpeakerphoneOn = on
+                }
+            },
+            onMessage = {
+                runCatching {
+                    startActivity(android.content.Intent(this, ChatRoomActivity::class.java).apply {
+                        putExtra("chat_id", Store.chatIdFor(Store.meName, peer))
+                        putExtra("peer_uid", Store.canon(peer))
+                        putExtra("peer_name", peer)
+                    })
+                }
+            },
+            onEnd = {
+                CallAudio.end("ended")
+                finish()
+            }
+        )
 
-        val col = android.widget.LinearLayout(this)
-        col.orientation = android.widget.LinearLayout.VERTICAL
-        col.gravity = android.view.Gravity.CENTER_HORIZONTAL
-        col.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        col.setPadding(NS.dpi(this, 28f), NS.dpi(this, 104f), NS.dpi(this, 28f), NS.dpi(this, 56f))
-        root.addView(col, android.widget.FrameLayout.LayoutParams(-1, -1))
-
-        val av = android.widget.TextView(this)
-        av.text = peer.removePrefix("@").take(1).uppercase()
-        av.typeface = NS.cairo(this, 900)
-        av.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 46f)
-        av.setTextColor(android.graphics.Color.WHITE)
-        av.gravity = android.view.Gravity.CENTER
-        av.background = NS.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), NS.dp(this, 66f),
-            glowColor = 0x66A78BFA, glowDy = NS.dp(this, 16f), glowBlur = NS.dp(this, 44f), glowSpread = NS.dp(this, -6f))
-        col.addView(av, android.widget.LinearLayout.LayoutParams(NS.dpi(this, 132f), NS.dpi(this, 132f)))
-
-        val name = android.widget.TextView(this)
-        name.text = peer
-        name.typeface = NS.cairo(this, 900)
-        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 24f)
-        name.setTextColor(android.graphics.Color.WHITE)
-        name.gravity = android.view.Gravity.CENTER
-        val nLp = android.widget.LinearLayout.LayoutParams(-1, -2)
-        nLp.topMargin = NS.dpi(this, 30f)
-        col.addView(name, nLp)
-
-        val st = android.widget.TextView(this)
-        st.text = if (incoming) "مكالمه وارده..." else "جاري الاتصال..."
-        st.typeface = NS.cairo(this, 600)
-        st.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14f)
-        st.setTextColor(0xFFC4B5FD.toInt())
-        st.gravity = android.view.Gravity.CENTER
-        val sLp = android.widget.LinearLayout.LayoutParams(-1, -2)
-        sLp.topMargin = NS.dpi(this, 10f)
-        col.addView(st, sLp)
-        statusView = st
-
-        val spacer = View(this)
-        col.addView(spacer, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val row = android.widget.LinearLayout(this)
-        row.orientation = android.widget.LinearLayout.HORIZONTAL
-        row.gravity = android.view.Gravity.CENTER
-        row.layoutDirection = View.LAYOUT_DIRECTION_RTL
-
-        val mute = android.widget.TextView(this)
-        mute.text = "كتم"
-        mute.typeface = NS.cairo(this, 800)
-        mute.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
-        mute.setTextColor(android.graphics.Color.WHITE)
-        mute.gravity = android.view.Gravity.CENTER
-        mute.background = NS.Box(this, NS.dp(this, 36f), fillSolid = 0x33FFFFFF, strokeColor = 0x4DFFFFFF, strokeWidthPx = NS.dp(this, 1f))
-        mute.setOnClickListener {
-            mute.isSelected = !mute.isSelected
-            mute.text = if (mute.isSelected) "إلغاء الكتم" else "كتم"
-            mute.setTextColor(if (mute.isSelected) 0xFF0B0714.toInt() else android.graphics.Color.WHITE)
-            mute.background = if (mute.isSelected) NS.Box(this, NS.dp(this, 36f), fillSolid = 0xFFFFFFFF)
-            else NS.Box(this, NS.dp(this, 36f), fillSolid = 0x33FFFFFF, strokeColor = 0x4DFFFFFF, strokeWidthPx = NS.dp(this, 1f))
-            CallAudio.setMuted(mute.isSelected)
+        CallAudio.onState = { s ->
+            runOnUiThread {
+                if (s == "متصل") {
+                    if (connectedAt == 0L) {
+                        connectedAt = System.currentTimeMillis()
+                        ticker.removeCallbacks(tick)
+                        ticker.post(tick)
+                    }
+                } else {
+                    statusView?.text = s
+                }
+            }
         }
-
-        val hang = android.widget.TextView(this)
-        hang.text = "إنهاء"
-        hang.typeface = NS.cairo(this, 900)
-        hang.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
-        hang.setTextColor(android.graphics.Color.WHITE)
-        hang.gravity = android.view.Gravity.CENTER
-        hang.background = NS.Box(this, NS.dp(this, 36f), fillSolid = 0xFFE11D48.toInt(), glowColor = 0x66E11D48, glowDy = NS.dp(this, 12f), glowBlur = NS.dp(this, 28f), glowSpread = NS.dp(this, -6f))
-        hang.setOnClickListener {
-            CallAudio.end("ended")
-            finish()
-        }
-
-        val mLp = android.widget.LinearLayout.LayoutParams(NS.dpi(this, 96f), NS.dpi(this, 96f))
-        val hLp = android.widget.LinearLayout.LayoutParams(NS.dpi(this, 96f), NS.dpi(this, 96f))
-        hLp.marginStart = NS.dpi(this, 28f)
-        row.addView(mute, mLp)
-        row.addView(hang, hLp)
-        col.addView(row, android.widget.LinearLayout.LayoutParams(-1, -2))
-
-        CallAudio.onState = { s -> runOnUiThread { statusView?.text = s } }
         CallAudio.onEnded = { runOnUiThread { finish() } }
 
         if (android.os.Build.VERSION.SDK_INT >= 23 &&
@@ -462,6 +427,7 @@ class CallActivity : Activity() {
     }
 
     override fun onDestroy() {
+        ticker.removeCallbacks(tick)
         CallAudio.onState = null
         CallAudio.onEnded = null
         super.onDestroy()
