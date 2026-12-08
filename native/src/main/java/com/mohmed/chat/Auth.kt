@@ -17,6 +17,22 @@ object Auth {
     private val auth get() = FirebaseAuth.getInstance()
     private val db get() = FirebaseFirestore.getInstance()
 
+    const val ADMIN_UID = "THSbRrw45DRY4Da4VV2aearr6Ot1"
+
+    @Volatile
+    private var enabled = true
+
+    /** بيقرأ مفتاح تفعيل الحسابات لايف: أي تغيير من لوحة الأدمن يوصل في نفس الثانية. */
+    fun watch() {
+        db.collection("app_config").document("accounts").addSnapshotListener { snap, _ ->
+            enabled = snap?.getBoolean("enabled") ?: true
+        }
+    }
+
+    fun isEnabled(): Boolean = enabled
+
+    fun isAdmin(name: String, uid: String?): Boolean = name == "admin" || uid == ADMIN_UID
+
     private fun normalize(raw: String): String = raw.trim().removePrefix("@").trim().lowercase()
 
     private fun sha1(s: String): String {
@@ -39,6 +55,7 @@ object Auth {
             return
         }
         if (password.length < 6) { onDone("كلمة المرور ٦ حروف على الأقل"); return }
+        if (!enabled) { onDone("التسجيل مقفول دلوقتي، جرّب بعد شوية"); return }
         db.collection("usernames").document(name).get()
             .addOnSuccessListener { snap ->
                 val handle = if (snap.exists()) name + suffix() else name
@@ -87,6 +104,10 @@ object Auth {
     fun login(rawUser: String, password: String, onDone: (String?) -> Unit) {
         val name = normalize(rawUser)
         if (name.isEmpty() || password.isEmpty()) { onDone("اكتب الاسم وكلمة المرور"); return }
+        if (!enabled && !isAdmin(name, auth.currentUser?.uid)) {
+            onDone("الدخول مقفول دلوقتي، جرّب بعد شوية")
+            return
+        }
         auth.signInWithEmailAndPassword(emailFor(name), password)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) { onDone(null); return@addOnCompleteListener }
