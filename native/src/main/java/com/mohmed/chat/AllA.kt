@@ -340,6 +340,8 @@ class ChatListActivity : Activity() {
         content = FrameLayout(this)
         content.setBackgroundColor(0xFF030712.toInt())
         setContentView(content)
+        // بوابة التحديث: لو فيه إصدار أحدث مؤكد بتمنع القايمه لحد ما يثبّت، ولو مفيش نت بيعدّي عادي
+        runCatching { Update.gate(this) }
         Auth.watch()
         Notify.register(this)
         Flags.load(this) { if (alive) render() }
@@ -490,8 +492,6 @@ class SplashActivity : Activity() {
         }
         // التحميل بيمشي في الخلفيه والسبلاش ظاهر
         runCatching { Auth.watch() }
-        // فحص التحديث بهدوء في الخلفيه: مش بيوقف السبلاش ولا بيزعج لو مفيش جديد
-        runCatching { Update.checkQuietly(this) }
 
         val root = FrameLayout(this)
         root.background = NativeStyle.DiagGradient(
