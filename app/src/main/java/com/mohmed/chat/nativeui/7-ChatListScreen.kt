@@ -49,7 +49,8 @@ object ChatListScreen {
         val unread: Int = 0,
         val online: Boolean = false,
         val avatar: Bitmap? = null,
-        val verified: Boolean = false
+        val verified: Boolean = false,
+        val peer: String = ""
     )
 
     data class Model(
@@ -57,7 +58,6 @@ object ChatListScreen {
         val meInitial: String = "U",
         val status: String = "متصل الآن",
         val storyLabel: String = "حالتك",
-        val peer: String = "",
         val storyPeers: List<String> = emptyList(),
         val storyPeersPhoto: android.graphics.Bitmap? = null,
         val searchHint: String = "ابحث باسم المستخدم (مثال: user@)...",
