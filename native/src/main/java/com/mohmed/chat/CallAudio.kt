@@ -149,6 +149,8 @@ object CallAudio {
         if (conn == null) { started = false; onReady("مش قادر أبدأ المكالمه"); return }
         pc = conn
         writeCall(me, peer)
+        // إشعار للطرف التاني عشان يرن وهو بره التطبيق أو الشاشه مقفوله
+        runCatching { Store.notifyCall(peer, callId) }
         watchDoc(me)
         watchIce()
         conn.createOffer(object : SdpObserver {

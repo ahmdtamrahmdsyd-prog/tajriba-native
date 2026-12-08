@@ -189,6 +189,15 @@ class MsgService : FirebaseMessagingService() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val decPi = PendingIntent.getActivity(this, ("dec" + callId).hashCode(), dec,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            // الرنه والاهتزاز من الخدمه نفسها: مش مستنيين شاشة الرنين تفتح عشان تسمع
+            val stopPi = PendingIntent.getBroadcast(
+                this, ("stop" + callId).hashCode(),
+                Intent(this, RingStopReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            try { Ring.start(this) } catch (ignored: Exception) {}
+            b.setDeleteIntent(stopPi)
+            b.setTimeoutAfter(Ring.RING_MS)
             b.setCategory(NotificationCompat.CATEGORY_CALL)
             b.setOngoing(true)
             b.setContentIntent(ringPi)

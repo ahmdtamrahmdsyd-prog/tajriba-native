@@ -180,6 +180,8 @@ class IncomingCallActivity : Activity() {
 
     private fun finishCall(state: String) {
         try { ringtone?.stop() } catch (e: Exception) { }
+        // الرنه اللي شغاله من خدمة الإشعارات (لو الشاشه فتحت من إشعار والتطبيق كان مقفول)
+        try { Ring.stop(this) } catch (e: Exception) { }
         try {
             val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             if (callId.isNotBlank()) nm.cancel(callId.hashCode())
@@ -203,6 +205,7 @@ class IncomingCallActivity : Activity() {
 
     override fun onDestroy() {
         try { ringtone?.stop() } catch (e: Exception) { }
+        try { Ring.stop(this) } catch (e: Exception) { }
         super.onDestroy()
     }
 }
