@@ -58,7 +58,7 @@ class ChatRoomActivity : Activity() {
         content = FrameLayout(this)
         content.background = ChatPatternBg()
         setContentView(content)
-        Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
+        Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render(); Store.diagChat(chatId, list) } }
         if (Store.meName.isBlank()) {
             Store.myProfile { row ->
                 if (row != null) {
