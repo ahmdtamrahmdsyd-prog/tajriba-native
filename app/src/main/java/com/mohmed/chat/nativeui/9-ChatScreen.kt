@@ -74,7 +74,8 @@ object ChatScreen {
         val seen: Boolean = false,
         val mediaType: String? = null,
         val media: String? = null,
-        val dur: Int = 0
+        val dur: Int = 0,
+        val callStatus: String = ""
     )
 
     data class Model(
@@ -433,7 +434,10 @@ object ChatScreen {
             bub.addView(tile, tLp)
         }
         if (m.text.isNotBlank()) {
-            val txt = line(ctx, m.text, 13.5f, if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT, 500, 21.94f)
+            // سطر مكالمه فايتة أو مرفوضه يبقى أحمر زي واتساب
+            val callBad = m.callStatus == "missed" || m.callStatus == "rejected" || m.callStatus == "noanswer"
+            val txtCol = if (callBad) 0xFFF15C6D.toInt() else if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT
+            val txt = line(ctx, m.text, 13.5f, txtCol, 500, 21.94f)
             txt.maxWidth = dp(ctx, 262f)
             // العربي بيتشكّل ويتقري من اليمين: اتجاه فقره RTL ومحاذاه يمين،
             // ومن غير قطع كلمات ولا هيفن ولا ضغط سطور (ده اللي كان بيلخبط الوقف والمسافات)

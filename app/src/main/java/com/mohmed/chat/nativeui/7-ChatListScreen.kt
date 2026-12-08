@@ -209,7 +209,9 @@ object ChatListScreen {
 
         val storiesRow = LinearLayout(ctx)
         storiesRow.orientation = LinearLayout.HORIZONTAL
-        storiesRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        // الحالات تبدأ من الشمال خالص، وزرار "حالة +" آخر واحد على اليمين
+        storiesRow.layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
+        storiesRow.gravity = Gravity.CENTER_VERTICAL or Gravity.LEFT
         storiesRow.setPadding(0, s.dpi(ctx, 4f), 0, s.dpi(ctx, 4f))
         storiesWrap.addView(storiesRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 83f)))
 

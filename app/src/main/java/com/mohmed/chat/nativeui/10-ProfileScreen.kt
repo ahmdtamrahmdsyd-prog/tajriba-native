@@ -46,6 +46,8 @@ object ProfileScreen {
 
     const val ICON_XMARK = "\uF00D"
     const val ICON_CAMERA = "\uF030"
+    const val ICON_CHECK = "\uF00C"
+    const val VERIFIED_TICK = 0xFF53BDEB.toInt()
 
     private var sx = 1f
     private var sy = 1f
@@ -59,6 +61,8 @@ object ProfileScreen {
         val passHint: String = "كلمة مرور جديدة (اتركها فاضية لو مش عايز تغيّر)",
         val initial: String = "Z",
         val avatar: Bitmap? = null,
+        /** علامة التوثيق جنب الاسم */
+        val verified: Boolean = false,
         val saveLabel: String = "حفظ التغييرات",
         val logoutLabel: String = "تسجيل الخروج",
         /** قفل البصمه: الصفحه بتخفي الصف لو الجهاز مفيهوش قفل (appLockAvailable) */
@@ -185,7 +189,28 @@ object ProfileScreen {
             card.addView(t, place(t, 300f, 42f, 29f, y))
             return t
         }
-        field(202f, m.username, WHITE)
+        // الاسم + علامة التوثيق (لو الحساب موثّق): الاسم على اليمين والعلامه على شماله
+        val nameBox = LinearLayout(ctx)
+        nameBox.orientation = LinearLayout.HORIZONTAL
+        nameBox.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        nameBox.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        nameBox.setPadding(dp(ctx, 18f), 0, dp(ctx, 18f), 0)
+        nameBox.background = NativeStyle.Box(
+            ctx,
+            NativeStyle.dp(ctx, 16f),
+            fillSolid = FIELD_BG,
+            strokeColor = FIELD_LINE,
+            strokeWidthPx = NativeStyle.dp(ctx, 1f)
+        )
+        val nameT = label(ctx, m.username, 12f, WHITE, 400, Gravity.CENTER_VERTICAL or Gravity.RIGHT)
+        nameBox.addView(nameT, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (m.verified) {
+            val tick = NativeStyle.iconView(ctx, ICON_CHECK, 11f, VERIFIED_TICK)
+            val tLp = LinearLayout.LayoutParams(dp(ctx, 14f), dp(ctx, 14f))
+            tLp.marginEnd = dp(ctx, 6f)
+            nameBox.addView(tick, tLp)
+        }
+        card.addView(nameBox, place(nameBox, 300f, 42f, 29f, 202f))
         field(258f, m.passHint, HINT)
 
         // حفظ التغييرات: neon-btn py-3.5
