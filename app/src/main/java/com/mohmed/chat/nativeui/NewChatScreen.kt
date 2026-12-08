@@ -66,9 +66,7 @@ object NewChatScreen {
         val screenH = dm.heightPixels
         val cardW = minOf(NativeStyle.dpi(ctx, 342f), screenW - NativeStyle.dpi(ctx, 32f))
         val cardH = minOf(NativeStyle.dpi(ctx, 232f), screenH - NativeStyle.dpi(ctx, 80f))
-        val ncLp = FrameLayout.LayoutParams(cardW, cardH)
-        ncLp.leftMargin = (screenW - cardW) / 2
-        ncLp.topMargin = (screenH - cardH) / 2
+        val ncLp = FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER)
         root.addView(card, ncLp)
 
         // زر الإغلاق (شمال الكارت)
@@ -155,3 +153,4 @@ object NewChatScreen {
         override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
     }
 }
+

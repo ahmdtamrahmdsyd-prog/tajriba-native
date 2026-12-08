@@ -423,12 +423,16 @@ object ChatScreen {
             bub.addView(tile, tLp)
         }
         if (m.text.isNotBlank()) {
-            val txt = line(ctx, m.text, 13.5f, if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT, 500, 21.94f, nudge = -1.5f)
+            val txt = line(ctx, m.text, 13.5f, if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT, 500, 21.94f)
             txt.maxWidth = dp(ctx, 262f)
-            // العربي بيبدأ من يمين الفقاعه، والسطر التاني بيكمّل من اليمين برضه
+            // العربي بيتشكّل ويتقري من اليمين: اتجاه فقره RTL ومحاذاه يمين،
+            // ومن غير قطع كلمات ولا هيفن ولا ضغط سطور (ده اللي كان بيلخبط الوقف والمسافات)
             txt.gravity = Gravity.RIGHT or Gravity.TOP
             txt.textAlignment = View.TEXT_ALIGNMENT_RIGHT
             txt.textDirection = View.TEXT_DIRECTION_RTL
+            txt.breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
+            txt.hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+            txt.setLineSpacing(0f, 1f)
             bub.addView(txt, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 

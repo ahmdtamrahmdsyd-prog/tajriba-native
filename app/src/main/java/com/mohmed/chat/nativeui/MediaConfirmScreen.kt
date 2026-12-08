@@ -68,9 +68,8 @@ object MediaConfirmScreen {
         card.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val dm = ctx.resources.displayMetrics
         val cardW = minOf(NativeStyle.dpi(ctx, 342f), dm.widthPixels - NativeStyle.dpi(ctx, 32f))
-        val cardLp = FrameLayout.LayoutParams(cardW, NativeStyle.dpi(ctx, cardH))
-        cardLp.leftMargin = (dm.widthPixels - cardW) / 2
-        cardLp.topMargin = NativeStyle.dpi(ctx, cardY)
+        // الجرافيتي هي اللي بتوسّط الكارت، مش حساب هامش من عرض الشاشه
+        val cardLp = FrameLayout.LayoutParams(cardW, NativeStyle.dpi(ctx, cardH), Gravity.CENTER)
         root.addView(card, cardLp)
 
         // العنوان + إغلاق
