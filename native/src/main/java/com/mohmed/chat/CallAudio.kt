@@ -327,91 +327,91 @@ class CallActivity : Activity() {
             setTurnScreenOn(true)
         }
 
-        val root = android.widget.LinearLayout(this)
-        root.orientation = android.widget.LinearLayout.VERTICAL
-        root.gravity = android.view.Gravity.CENTER_HORIZONTAL
-        root.setBackgroundColor(0xFF07060F.toInt())
-        root.setPadding(56, 150, 56, 96)
+        val NS = com.mohmed.chat.nativeui.NativeStyle
+        val root = android.widget.FrameLayout(this)
+        root.background = NS.Box(this, 0f, fillTop = 0xFF2A1B54.toInt(), fillBottom = 0xFF07060F.toInt())
         setContentView(root)
+
+        val col = android.widget.LinearLayout(this)
+        col.orientation = android.widget.LinearLayout.VERTICAL
+        col.gravity = android.view.Gravity.CENTER_HORIZONTAL
+        col.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        col.setPadding(NS.dpi(this, 28f), NS.dpi(this, 104f), NS.dpi(this, 28f), NS.dpi(this, 56f))
+        root.addView(col, android.widget.FrameLayout.LayoutParams(-1, -1))
 
         val av = android.widget.TextView(this)
         av.text = peer.removePrefix("@").take(1).uppercase()
-        av.typeface = com.mohmed.chat.nativeui.NativeStyle.cairo(this, 900)
-        av.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 40f)
+        av.typeface = NS.cairo(this, 900)
+        av.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 46f)
         av.setTextColor(android.graphics.Color.WHITE)
         av.gravity = android.view.Gravity.CENTER
-        av.background = com.mohmed.chat.nativeui.NativeStyle.DiagGradient(
-            intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()),
-            com.mohmed.chat.nativeui.NativeStyle.dp(this, 32f))
-        root.addView(av, android.widget.LinearLayout.LayoutParams(
-            com.mohmed.chat.nativeui.NativeStyle.dpi(this, 112f),
-            com.mohmed.chat.nativeui.NativeStyle.dpi(this, 112f)))
+        av.background = NS.DiagGradient(intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), NS.dp(this, 66f),
+            glowColor = 0x66A78BFA, glowDy = NS.dp(this, 16f), glowBlur = NS.dp(this, 44f), glowSpread = NS.dp(this, -6f))
+        col.addView(av, android.widget.LinearLayout.LayoutParams(NS.dpi(this, 132f), NS.dpi(this, 132f)))
 
         val name = android.widget.TextView(this)
         name.text = peer
-        name.typeface = com.mohmed.chat.nativeui.NativeStyle.cairo(this, 900)
-        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 22f)
+        name.typeface = NS.cairo(this, 900)
+        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 24f)
         name.setTextColor(android.graphics.Color.WHITE)
         name.gravity = android.view.Gravity.CENTER
         val nLp = android.widget.LinearLayout.LayoutParams(-1, -2)
-        nLp.topMargin = com.mohmed.chat.nativeui.NativeStyle.dpi(this, 26f)
-        root.addView(name, nLp)
+        nLp.topMargin = NS.dpi(this, 30f)
+        col.addView(name, nLp)
 
         val st = android.widget.TextView(this)
-        st.text = if (incoming) "جاري الرد..." else "جاري الاتصال..."
-        st.typeface = com.mohmed.chat.nativeui.NativeStyle.cairo(this, 600)
-        st.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
-        st.setTextColor(0xFF94A3B8.toInt())
+        st.text = if (incoming) "مكالمه وارده..." else "جاري الاتصال..."
+        st.typeface = NS.cairo(this, 600)
+        st.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14f)
+        st.setTextColor(0xFFC4B5FD.toInt())
         st.gravity = android.view.Gravity.CENTER
         val sLp = android.widget.LinearLayout.LayoutParams(-1, -2)
-        sLp.topMargin = com.mohmed.chat.nativeui.NativeStyle.dpi(this, 8f)
-        root.addView(st, sLp)
+        sLp.topMargin = NS.dpi(this, 10f)
+        col.addView(st, sLp)
         statusView = st
 
         val spacer = View(this)
-        root.addView(spacer, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(spacer, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
 
         val row = android.widget.LinearLayout(this)
         row.orientation = android.widget.LinearLayout.HORIZONTAL
         row.gravity = android.view.Gravity.CENTER
+        row.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         val mute = android.widget.TextView(this)
         mute.text = "كتم"
-        mute.typeface = com.mohmed.chat.nativeui.NativeStyle.cairo(this, 900)
-        mute.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14f)
+        mute.typeface = NS.cairo(this, 800)
+        mute.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
         mute.setTextColor(android.graphics.Color.WHITE)
         mute.gravity = android.view.Gravity.CENTER
-        mute.background = com.mohmed.chat.nativeui.NativeStyle.Box(this,
-            com.mohmed.chat.nativeui.NativeStyle.dp(this, 20f), fillSolid = 0xFF334155.toInt())
+        mute.background = NS.Box(this, NS.dp(this, 36f), fillSolid = 0x33FFFFFF, strokeColor = 0x4DFFFFFF, strokeWidthPx = NS.dp(this, 1f))
         mute.setOnClickListener {
             mute.isSelected = !mute.isSelected
             mute.text = if (mute.isSelected) "إلغاء الكتم" else "كتم"
+            mute.setTextColor(if (mute.isSelected) 0xFF0B0714.toInt() else android.graphics.Color.WHITE)
+            mute.background = if (mute.isSelected) NS.Box(this, NS.dp(this, 36f), fillSolid = 0xFFFFFFFF)
+            else NS.Box(this, NS.dp(this, 36f), fillSolid = 0x33FFFFFF, strokeColor = 0x4DFFFFFF, strokeWidthPx = NS.dp(this, 1f))
             CallAudio.setMuted(mute.isSelected)
         }
 
         val hang = android.widget.TextView(this)
         hang.text = "إنهاء"
-        hang.typeface = com.mohmed.chat.nativeui.NativeStyle.cairo(this, 900)
-        hang.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14f)
+        hang.typeface = NS.cairo(this, 900)
+        hang.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
         hang.setTextColor(android.graphics.Color.WHITE)
         hang.gravity = android.view.Gravity.CENTER
-        hang.background = com.mohmed.chat.nativeui.NativeStyle.Box(this,
-            com.mohmed.chat.nativeui.NativeStyle.dp(this, 20f), fillSolid = 0xFFBE123C.toInt())
+        hang.background = NS.Box(this, NS.dp(this, 36f), fillSolid = 0xFFE11D48.toInt(), glowColor = 0x66E11D48, glowDy = NS.dp(this, 12f), glowBlur = NS.dp(this, 28f), glowSpread = NS.dp(this, -6f))
         hang.setOnClickListener {
             CallAudio.end("ended")
             finish()
         }
 
-        val mLp = android.widget.LinearLayout.LayoutParams(
-            com.mohmed.chat.nativeui.NativeStyle.dpi(this, 120f),
-            com.mohmed.chat.nativeui.NativeStyle.dpi(this, 54f))
-        val hLp = android.widget.LinearLayout.LayoutParams(
-            com.mohmed.chat.nativeui.NativeStyle.dpi(this, 120f),
-            com.mohmed.chat.nativeui.NativeStyle.dpi(this, 54f))
-        hLp.marginStart = com.mohmed.chat.nativeui.NativeStyle.dpi(this, 16f)
+        val mLp = android.widget.LinearLayout.LayoutParams(NS.dpi(this, 96f), NS.dpi(this, 96f))
+        val hLp = android.widget.LinearLayout.LayoutParams(NS.dpi(this, 96f), NS.dpi(this, 96f))
+        hLp.marginStart = NS.dpi(this, 28f)
         row.addView(mute, mLp)
         row.addView(hang, hLp)
-        root.addView(row, android.widget.LinearLayout.LayoutParams(-1, -2))
+        col.addView(row, android.widget.LinearLayout.LayoutParams(-1, -2))
 
         CallAudio.onState = { s -> runOnUiThread { statusView?.text = s } }
         CallAudio.onEnded = { runOnUiThread { finish() } }
