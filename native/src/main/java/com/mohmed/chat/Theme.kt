@@ -64,6 +64,8 @@ object Theme {
             val ver = doc.optInt("version", 0)
             if (ver <= cachedVer) return@execute
             p.edit().putString(KEY_DOC, doc.toString()).putInt(KEY_VER, ver).apply()
+            // نطبّق النسخه الجديده على طول، من غير ما نستنى إعادة تشغيل تانيه
+            tokens = parse(doc.toString())
         }
     }
 
