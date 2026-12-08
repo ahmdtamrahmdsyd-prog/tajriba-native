@@ -250,25 +250,21 @@ class ChatListActivity : Activity() {
     private val peerTried = HashSet<String>()
 
     /** الصورة والتوثيق من نفس المكان اللي الويب بيقرأ منه: chat_users/<username> */
-    private fun loadPeer(uid: String) {
-        if (peerTried.contains(uid)) return
-        peerTried.add(uid)
-        Store.db.collection("users").document(uid).get()
-            .addOnSuccessListener { doc ->
-                val uname = doc.getString("username")
-                if (uname.isNullOrBlank()) return@addOnSuccessListener
-                com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-                    .getReference("chat_users").child(uname)
-                    .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
-                        override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
-                            val av = s.child("avatar").getValue(String::class.java)
-                            val ver = s.child("verified").getValue(Boolean::class.java) ?: false
-                            peerInfo[uid] = Pair(decodeAvatar(av), ver)
-                            if (alive) render()
-                        }
-                        override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
-                    })
-            }
+    private fun loadPeer(uname: String) {
+        if (peerTried.contains(uname)) return
+        peerTried.add(uname)
+        com.google.firebase.database.FirebaseDatabase
+            .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+            .getReference("chat_users").child(uname)
+            .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                    val av = s.child("avatar").getValue(String::class.java)
+                    val ver = s.child("verified").getValue(Boolean::class.java) ?: false
+                    peerInfo[uname] = Pair(decodeAvatar(av), ver)
+                    if (alive) render()
+                }
+                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+            })
     }
 
     private fun decodeAvatar(raw: String?): android.graphics.Bitmap? {
@@ -295,12 +291,20 @@ class ChatListActivity : Activity() {
         Flags.load(this) { if (alive) render() }
         Store.myProfile { row ->
             if (alive) { me = row; render() }
-            if (row != null && row.username.isNotBlank()) listenIncomingCalls(row.username)
+            if (row != null && row.username.isNotBlank()) {
+                Store.meName = row.username
+                Store.presence(row.username, true)
+                listenIncomingCalls(row.username)
+                Store.listenChats(row.username) { list -> if (alive) { chats = list; render() } }
+            }
         }
-        Store.listenChats(Store.uid() ?: "") { list -> if (alive) { chats = list; render() } }
     }
 
-    override fun onDestroy() { alive = false; super.onDestroy() }
+    override fun onDestroy() {
+        alive = false
+        if (Store.meName.isNotBlank()) Store.presence(Store.meName, false)
+        super.onDestroy()
+    }
 
     override fun onResume() { super.onResume(); render() }
 
@@ -367,6 +371,9 @@ class ChatRoomActivity : Activity() {
         content.background = ChatPatternBg()
         setContentView(content)
         Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
+        if (Store.meName.isBlank()) {
+            Store.myProfile { row -> if (row != null) { Store.meName = row.username; Store.presence(row.username, true) } }
+        }
         loadPeerCard()
     }
 
@@ -449,7 +456,7 @@ class ChatRoomActivity : Activity() {
         val text = ed.text.toString().trim()
         if (text.isEmpty()) return
         ed.setText("")
-        Store.send(chatId, Store.uid() ?: "", text) { err ->
+        Store.send(chatId, Store.meName, peerUid, text) { err ->
             if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
         }
     }
@@ -550,11 +557,11 @@ class NewChatActivity : Activity() {
             }
             Store.myProfile { me ->
                 if (me == null) return@myProfile
-                Store.ensureChat(me, user) { chatId ->
+                Store.ensureChat(me.username, user.username) { chatId ->
                     startActivity(Intent(this, ChatRoomActivity::class.java).apply {
                         putExtra("chat_id", chatId)
-                        putExtra("peer_uid", user.uid)
-                        putExtra("peer_name", user.name.ifBlank { user.username })
+                        putExtra("peer_uid", user.username)
+                        putExtra("peer_name", "@" + user.username)
                     })
                     finish()
                 }
