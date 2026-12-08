@@ -34,7 +34,7 @@ jobs:
           mkdir -p "$D" native/src/main/res/font native/src/main/res/drawable native/src/main/res/values
           cp $S/Store.kt native/src/main/java/com/mohmed/chat/Store.kt
           sed -i 's/IconSwitch.current(ctx)/1/' native/src/main/java/com/mohmed/chat/Store.kt
-          sed -i '/ÙØ­Ø¬ÙØ²/d' native/src/main/java/com/mohmed/chat/Store.kt
+          python3 -c "p='native/src/main/java/com/mohmed/chat/Store.kt';import io;s=io.open(p,encoding='utf-8').read();s=''.join(l for l in s.splitlines(True) if chr(0x645)+chr(0x62d)+chr(0x62c)+chr(0x648)+chr(0x632) not in l);io.open(p,'w',encoding='utf-8').write(s)"
           sed -i 's|if (snap.exists()) {|if (snap.exists() \&\& false) {|' native/src/main/java/com/mohmed/chat/Store.kt
           cp $S/nativeui/6-NativeStyle.kt "$D/NativeStyle.kt"
           cp $S/nativeui/7-ChatListScreen.kt "$D/ChatListScreen.kt"
