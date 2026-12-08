@@ -2,7 +2,7 @@
     private fun listenIncomingCalls(uname: String) {
         if (callsListening) return
         callsListening = true
-        com.google.firebase.database.FirebaseDatabase.getInstance()
+        com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
             .getReference("calls")
             .orderByChild("callee").equalTo(uname)
             .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
@@ -257,7 +257,7 @@ class ChatListActivity : Activity() {
             .addOnSuccessListener { doc ->
                 val uname = doc.getString("username")
                 if (uname.isNullOrBlank()) return@addOnSuccessListener
-                com.google.firebase.database.FirebaseDatabase.getInstance()
+                com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
                     .getReference("chat_users").child(uname)
                     .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
                         override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
@@ -378,7 +378,7 @@ class ChatRoomActivity : Activity() {
             .addOnSuccessListener { doc ->
                 val uname = doc.getString("username")
                 if (uname.isNullOrBlank()) return@addOnSuccessListener
-                com.google.firebase.database.FirebaseDatabase.getInstance()
+                com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
                     .getReference("chat_users").child(uname)
                     .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
                         override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
@@ -809,7 +809,7 @@ class IncomingCallActivity : Activity() {
     private fun finishCall(state: String) {
         try { ringtone?.stop() } catch (e: Exception) { }
         if (callId.isNotBlank()) {
-            com.google.firebase.database.FirebaseDatabase.getInstance()
+            com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
                 .getReference("calls").child(callId).child("state").setValue(state)
         }
         if (state == "accepted") {
