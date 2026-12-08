@@ -64,6 +64,7 @@ fun clockTime(ts: Long): String {
 class NativeLoginActivity : Activity() {
 
     private var registerMode = false
+    private var authRoot: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +100,7 @@ class NativeLoginActivity : Activity() {
     private fun show(keepUser: String, keepPass: String) {
         val root = LoginScreen.build(this, logo(), LoginScreen.Texts())
         setContentView(root)
+        authRoot = root
 
         val fields = allViews(root).filterIsInstance<EditText>()
         val user = fields.getOrNull(0)
@@ -205,22 +207,32 @@ class NativeLoginActivity : Activity() {
         submit?.setOnClickListener { submitNow(user, pass, confirm) }
     }
 
+    /** الخطأ بيتكتب في سطر أحمر تحت الخانات، مش في توست. */
+    private fun authError(msg: String) {
+        val t = authRoot?.let { r ->
+            allViews(r).filterIsInstance<TextView>().firstOrNull { it.tag == "authError" }
+        }
+        t?.text = msg
+        t?.visibility = if (msg.isBlank()) View.GONE else View.VISIBLE
+    }
+
     private fun submitNow(user: EditText?, pass: EditText?, confirm: EditText?) {
+        authError("")
         val u = user?.text?.toString()?.trim().orEmpty()
         val p = pass?.text?.toString().orEmpty()
         if (u.isBlank() || p.isBlank()) {
-            Toast.makeText(this, "اكتب اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
+            authError("اكتب اسم المستخدم وكلمة المرور")
             return
         }
         if (registerMode) {
             val c = confirm?.text?.toString().orEmpty()
             if (c != p) {
-                Toast.makeText(this, "كلمتا المرور مش متطابقتين", Toast.LENGTH_LONG).show()
+                authError("كلمتا المرور مش متطابقتين")
                 return
             }
             val weak = Store.weakPassword(u, p)
             if (weak != null) {
-                Toast.makeText(this, weak, Toast.LENGTH_LONG).show()
+                authError(weak ?: "")
                 return
             }
         }
@@ -229,14 +241,14 @@ class NativeLoginActivity : Activity() {
                 Auth.checkEnabled { on ->
                     if (!on) {
                         Auth.signOut()
-                        Toast.makeText(this, "التسجيل مقفول دلوقتي، جرّب بعد شوية", Toast.LENGTH_LONG).show()
+                        authError("التسجيل مقفول دلوقتي، جرّب بعد شوية")
                     } else {
                         Notify.register(this)
                         startActivity(Intent(this, ChatListActivity::class.java))
                         finish()
                     }
                 }
-            } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+            } else authError(err ?: "")
         }
         if (registerMode) Auth.register(u, p, done) else Auth.login(u, p, done)
     }
