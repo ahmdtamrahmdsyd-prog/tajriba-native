@@ -320,6 +320,54 @@ object Store {
     }
 
     /** إشعار للطرف التاني عن طريق نفس الريلاي اللي الويب بيستخدمه. */
+    fun pushSelfTest(onDone: (String) -> Unit) {
+        val user = auth.currentUser
+        if (user == null) { onDone("مفيش حساب مسجل"); return }
+        val out = HashMap<String, Any>()
+        out["at"] = isoNow()
+        db.collection("tokens").document(user.uid).get()
+            .addOnSuccessListener { t ->
+                val tok = t.getString("token") ?: ""
+                out["hasToken"] = tok.isNotBlank()
+                out["tokenHead"] = if (tok.length > 14) tok.substring(0, 14) else tok
+                out["tokenLen"] = tok.length
+                if (tok.isBlank()) { saveDiag(out, onDone, "مفيش توكن مخزّن"); return@addOnSuccessListener }
+                user.getIdToken(false).addOnSuccessListener { tr ->
+                    Thread {
+                        var code = -1
+                        var body = ""
+                        try {
+                            val c = java.net.URL("https://mado-mail-api.vercel.app/api/push").openConnection() as java.net.HttpURLConnection
+                            c.requestMethod = "POST"
+                            c.connectTimeout = 15000
+                            c.readTimeout = 15000
+                            c.setRequestProperty("Content-Type", "application/json")
+                            c.setRequestProperty("Authorization", "Bearer " + tr.token)
+                            c.doOutput = true
+                            val j = org.json.JSONObject()
+                            j.put("type", "test")
+                            j.put("targetToken", tok)
+                            j.put("chatId", "selftest")
+                            j.put("fromUid", user.uid)
+                            j.put("fromName", meName)
+                            j.put("text", "اختبار")
+                            c.outputStream.write(j.toString().toByteArray())
+                            code = c.responseCode
+                            body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
+                        } catch (e: Exception) { body = e.message ?: "error" }
+                        out["status"] = code
+                        out["body"] = body.take(300)
+                        saveDiag(out, onDone, "الريلاي رد " + code)
+                    }.start()
+                }.addOnFailureListener { saveDiag(out, onDone, "مش قادر أجيب صلاحيه") }
+            }
+            .addOnFailureListener { saveDiag(out, onDone, "مش قادر أقرا التوكن") }
+    }
+
+    private fun saveDiag(out: HashMap<String, Any>, onDone: (String) -> Unit, msg: String) {
+        runCatching { rtdb().child("diag").child(uid() ?: "x").child("push").setValue(out) }
+        onDone(msg)
+    }
     fun notifyPeer(peer: String, text: String, chatId: String) {
         val user = auth.currentUser ?: return
         val key = normalize(peer)
