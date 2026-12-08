@@ -28,7 +28,7 @@ object StoriesViewer {
     const val CARD_LINE = 0x14FFFFFF.toInt()
     const val HEAD_BG = 0xCC0F172A.toInt()    // bg-slate-900/80
     const val HEAD_LINE = 0xFF1E293B.toInt()  // border-slate-800
-    const val AV_BG = 0xFF7C3AED.toInt()      // bg-blue-600 → brand
+    const val AV_BG = 0xFF8B5CF6.toInt()      // bg-blue-600 → brand
     const val WHITE = 0xFFFFFFFF.toInt()
     const val SLATE_400 = 0xFF94A3B8.toInt()
     const val BLACK = 0xFF000000.toInt()
