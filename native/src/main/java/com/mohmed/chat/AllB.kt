@@ -195,7 +195,7 @@ class ProfileActivity : Activity() {
                 adminBtn.gravity = android.view.Gravity.CENTER
                 adminBtn.setPadding(NativeStyle.dpi(this, 18f), NativeStyle.dpi(this, 10f), NativeStyle.dpi(this, 18f), NativeStyle.dpi(this, 10f))
                 adminBtn.background = NativeStyle.DiagGradient(
-                    intArrayOf(0xFF8B5CF6.toInt(), 0xFF7C3AED.toInt()), NativeStyle.dp(this, 14f))
+                    intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(this, 14f))
                 val alp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 alp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
                 alp.topMargin = NativeStyle.dpi(this, 18f)
