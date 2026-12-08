@@ -290,7 +290,8 @@ object ChatScreen {
             val rowLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             // ٢dp بين رسايل نفس الشخص و١٠dp لما المتكلم يتغير
             val newSender = i == 0 || m.msgs[i - 1].me != msg.me
-            rowLp.topMargin = dp(ctx, if (i == 0) 0f else if (newSender) 10f else 2f)
+            // ٤dp بين رسايل نفس الشخص و١٠dp لما المتكلم يتغير، ومفيش فقاعتين ملزوقين
+            rowLp.topMargin = dp(ctx, if (i == 0) 0f else if (newSender) 10f else 4f)
             msgs.addView(rowView(ctx, msg, newSender), rowLp)
         }
 

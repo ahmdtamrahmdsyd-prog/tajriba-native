@@ -307,8 +307,9 @@ object ChatListScreen {
             storiesRow.addView(pCard, cLp)
         }
         sepLp.marginStart = 0
-        storiesRow.addView(sep, sepLp)
-        storiesRow.addView(mine, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // RTL طبيعي: حالتي الأول على اليمين، بعده الفاصل، وبعدهم حالات الناس ناحية الشمال
+        storiesRow.addView(mine, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        storiesRow.addView(sep, 1, sepLp)
 
         // ===== تنبيه إن الإشعارات مقفوله =====
         if (m.notifBlocked) {
