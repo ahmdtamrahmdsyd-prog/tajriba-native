@@ -160,7 +160,7 @@ object ChatScreen {
             @Deprecated("Deprecated in Java")
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 57f)))
+        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 60f)))
 
         // شمال الهيدر: حظر / سمات / مكالمة (32×32، فاصل 6)
         fun hdrBtn(icon: String, txt: Int, bg: Int, stroke: Int): TextView {
@@ -198,7 +198,7 @@ object ChatScreen {
         val nameRow = LinearLayout(ctx)
         nameRow.orientation = LinearLayout.HORIZONTAL
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        nameCol.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 20f)))
+        nameCol.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 24f)))
 
         if (m.verified) {
             // fa-award + علامه صح صغيره جواها (زي الصفحه)
@@ -211,14 +211,14 @@ object ChatScreen {
             bLp.marginEnd = dp(ctx, 6f)
             nameRow.addView(badgeBox, bLp)
         }
-        val name = line(ctx, m.peerName, 13.5f, 0xFFFFFFFF.toInt(), 900, 20.25f, nudge = -2f)
+        val name = line(ctx, m.peerName, 16f, 0xFFFFFFFF.toInt(), 900, 24f, nudge = -2f)
         name.gravity = Gravity.RIGHT
         nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 20f)))
 
         val statusRow = LinearLayout(ctx)
         statusRow.orientation = LinearLayout.HORIZONTAL
         statusRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 15f))
+        val sLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 18f))
         nameCol.addView(statusRow, sLp)
         // الصفحه: النقطه الأولي في الـRTL يعني على اليمين، والنص على شمالها
         statusRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -227,7 +227,7 @@ object ChatScreen {
         val dLp = LinearLayout.LayoutParams(dp(ctx, 8f), dp(ctx, 8f))
         dLp.marginEnd = dp(ctx, 4f)
         statusRow.addView(dot, dLp)
-        val st = line(ctx, m.status, 10f, if (m.online) ONLINE else OFFLINE, 400, 15f)
+        val st = line(ctx, m.status, 12f, if (m.online) ONLINE else OFFLINE, 400, 18f)
         statusRow.addView(st, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // الأفاتار 40×40 (صوره المستخدم الحقيقيه)
@@ -283,8 +283,10 @@ object ChatScreen {
 
         m.msgs.forEachIndexed { i, msg ->
             val rowLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            rowLp.topMargin = dp(ctx, if (i == 0) 0f else 12f)
-            msgs.addView(rowView(ctx, msg, i == 0), rowLp)
+            // ٢dp بين رسايل نفس الشخص و١٠dp لما المتكلم يتغير
+            val newSender = i == 0 || m.msgs[i - 1].me != msg.me
+            rowLp.topMargin = dp(ctx, if (i == 0) 0f else if (newSender) 10f else 2f)
+            msgs.addView(rowView(ctx, msg, newSender), rowLp)
         }
 
         // ===== صندوق الكتابه =====
@@ -292,7 +294,7 @@ object ChatScreen {
         comp.clipChildren = false
         comp.orientation = LinearLayout.HORIZONTAL
         comp.gravity = Gravity.CENTER_VERTICAL
-        comp.setPadding(dp(ctx, 14f), dp(ctx, 10f), dp(ctx, 14f), dp(ctx, 10f))
+        comp.setPadding(dp(ctx, 16f), dp(ctx, 10f), dp(ctx, 16f), dp(ctx, 10f))
         comp.background = object : android.graphics.drawable.Drawable() {
             private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             override fun draw(c: android.graphics.Canvas) {
@@ -325,7 +327,7 @@ object ChatScreen {
             intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), NativeStyle.dp(ctx, 16f),
             glowColor = 0x598B5CF6, glowDy = NativeStyle.dp(ctx, 10f), glowBlur = NativeStyle.dp(ctx, 24f), glowSpread = -NativeStyle.dp(ctx, 8f)
         )
-        comp.addView(mic, LinearLayout.LayoutParams(dp(ctx, 46f), dp(ctx, 46f)))
+        comp.addView(mic, LinearLayout.LayoutParams(dp(ctx, 48f), dp(ctx, 48f)))
 
         val smile = NativeStyle.iconView(ctx, ICON_SMILE, 14f, 0xFFFFFFFF.toInt())
         smile.typeface = NativeStyle.faRegular(ctx)
@@ -346,7 +348,7 @@ object ChatScreen {
         field.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         field.setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), 0)
         field.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 22f), fillSolid = FIELD_BG, strokeColor = FIELD_LINE, strokeWidthPx = NativeStyle.dp(ctx, 1f))
-        val fLp = LinearLayout.LayoutParams(0, dp(ctx, 44f), 1f)
+        val fLp = LinearLayout.LayoutParams(0, dp(ctx, 46f), 1f)
         fLp.marginStart = dp(ctx, 9f)
         comp.addView(field, fLp)
 
@@ -370,12 +372,12 @@ object ChatScreen {
 
         val bub = LinearLayout(ctx)
         bub.orientation = LinearLayout.VERTICAL
-        bub.setPadding(dp(ctx, 13f), dp(ctx, 11f), dp(ctx, 13f), dp(ctx, 8f))
+        bub.setPadding(dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 8f))
         // .bub.peer: 20/20/20/6 — .bub.me: 20/20/6/20، ولما الرساله مكمّله للي قبلها الزاويه العلويه 8
-        val rTL = if (!m.me && !m.groupStart) 8f else 20f
-        val rTR = if (m.me && !m.groupStart) 8f else 20f
-        val rBR = if (m.me) 6f else 20f
-        val rBL = if (m.me) 20f else 6f
+        val rTL = if (!m.me && !m.groupStart) 8f else 18f
+        val rTR = if (m.me && !m.groupStart) 8f else 18f
+        val rBR = if (m.me) 4f else 18f
+        val rBL = if (m.me) 18f else 4f
         bub.background = BubbleBg(
             colors = if (m.me) intArrayOf(0xFF9B6BFB.toInt(), 0xFF8B5CF6.toInt(), 0xFF5B21B6.toInt())
                      else intArrayOf(0xFF1B1E24.toInt(), 0xFF14171B.toInt()),
@@ -438,7 +440,7 @@ object ChatScreen {
             val callBad = m.callStatus == "missed" || m.callStatus == "rejected" || m.callStatus == "noanswer"
             val txtCol = if (callBad) 0xFFF15C6D.toInt() else if (m.me) 0xFFFFFFFF.toInt() else PEER_TXT
             val txt = line(ctx, m.text, 13.5f, txtCol, 500, 21.94f)
-            txt.maxWidth = dp(ctx, 262f)
+            txt.maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.78f).toInt() - dp(ctx, 24f)
             // العربي بيتشكّل ويتقري من اليمين: اتجاه فقره RTL ومحاذاه يمين،
             // ومن غير قطع كلمات ولا هيفن ولا ضغط سطور (ده اللي كان بيلخبط الوقف والمسافات)
             txt.gravity = Gravity.RIGHT or Gravity.TOP
@@ -463,7 +465,7 @@ object ChatScreen {
             tLp.marginEnd = dp(ctx, 5f)
             meta.addView(tick, tLp)
         }
-        val time = line(ctx, m.time, 9.5f, if (m.me) ME_META else PEER_META, 800, 16.63f)
+        val time = line(ctx, m.time, 11f, if (m.me) ME_META else PEER_META, 800, 18f)
         time.letterSpacing = 0.2f / 9.5f
         time.gravity = Gravity.RIGHT
         meta.addView(time, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
