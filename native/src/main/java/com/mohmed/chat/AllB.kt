@@ -90,9 +90,16 @@ class ChatRoomActivity : Activity() {
         content.removeAllViews()
         val myUid = Store.uid()
         val list = msgs.mapNotNull { m ->
-            val text = m["text"] as? String ?: return@mapNotNull null
-            if (text.isBlank()) return@mapNotNull null
-            ChatScreen.Msg(text = text, time = clockTime((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == Store.canon(Store.meName))
+            val text = m["text"] as? String ?: ""
+            val media = m["mediaUrl"] as? String
+            if (text.isBlank() && media.isNullOrBlank()) return@mapNotNull null
+            ChatScreen.Msg(
+                text = text,
+                time = clockTime((m["ts"] as? Long) ?: 0L),
+                me = (m["from"] as? String) == Store.canon(Store.meName),
+                mediaType = m["type"] as? String,
+                media = media
+            )
         }
         val model = ChatScreen.Model(
             peerName = peerName,
@@ -117,6 +124,9 @@ class ChatRoomActivity : Activity() {
             })
         }
 
+        // المشبك: اختيار صوره، ضغطها زي الويب، وبعدين إرسالها كـtype=image
+        root.findText(ChatScreen.ICON_CLIP)?.setOnClickListener { pickImage() }
+
         val hint = root.findText(model.hint) ?: return
         val parent = hint.parent as? ViewGroup ?: return
         val idx = parent.indexOfChild(hint)
@@ -138,6 +148,35 @@ class ChatRoomActivity : Activity() {
         }
         parent.removeViewAt(idx)
         parent.addView(ed, idx, lp)
+    }
+
+    private val REQ_IMG = 7712
+
+    private fun pickImage() {
+        runCatching {
+            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_IMG)
+        }.onFailure {
+            Toast.makeText(this, "مفيش تطبيق صور على الجهاز", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_IMG || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        Toast.makeText(this, "بيتم ضغط الصورة وإرسالها…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val dataUrl = ChatMedia.compress(this, uri)
+            runOnUiThread {
+                if (dataUrl.isBlank()) {
+                    Toast.makeText(this, "مش قادر أقرا الصورة دي، جرّب صورة تانية.", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                Store.sendMedia(chatId, Store.meName, peerUid, "image", dataUrl) { err ->
+                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     private fun send(ed: EditText) {
@@ -384,3 +423,4 @@ class AdminActivity : Activity() {
 }
 
 /** فك صورة الأفاتار (base64 من الريال تايم) إلى Bitmap. */
+
