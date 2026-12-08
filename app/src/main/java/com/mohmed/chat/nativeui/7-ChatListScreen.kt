@@ -73,7 +73,8 @@ object ChatListScreen {
         val onNewChat: () -> Unit = {},
         val onProfile: () -> Unit = {},
         val onSearch: () -> Unit = {},
-        val onMyStory: () -> Unit = {}
+        val onMyStory: () -> Unit = {},
+        val onPeerStory: (String) -> Unit = {}
     )
 
     fun build(ctx: Context, m: Model, h: Handlers = Handlers()): View {
@@ -286,6 +287,7 @@ object ChatListScreen {
             val pLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             pLp.topMargin = s.dpi(ctx, 4f)
             pCard.addView(pLbl, pLp)
+            pCard.setOnClickListener { h.onPeerStory(peer) }
             val cLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             cLp.marginEnd = s.dpi(ctx, 12f)
             storiesRow.addView(pCard, cLp)
