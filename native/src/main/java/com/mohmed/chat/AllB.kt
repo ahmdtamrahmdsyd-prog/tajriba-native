@@ -52,6 +52,12 @@ class ChatRoomActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         chatId = intent.getStringExtra("chat_id").orEmpty()
+        // فتح المحادثه بيمسح إشعارها
+        runCatching {
+            val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            nm.cancel(chatId.hashCode())
+            Notify.clearHistory(chatId)
+        }
         peerName = intent.getStringExtra("peer_name").orEmpty().ifBlank { "المستخدم" }
         peerUid = intent.getStringExtra("peer_uid").orEmpty()
         if (Store.uid() == null || chatId.isBlank()) { finish(); return }

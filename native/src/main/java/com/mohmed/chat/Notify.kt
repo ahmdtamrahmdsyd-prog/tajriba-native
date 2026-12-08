@@ -110,6 +110,42 @@ object Notify {
             ctx.startActivity(i)
         }
     }
+
+    const val SUMMARY_ID = 1001
+
+    /** ذاكره قصيره لكل محادثه عشان الإشعار يتحدّث في مكانه زي واتساب. */
+    private val histories = HashMap<String, ArrayList<NotificationCompat.MessagingStyle.Message>>()
+
+    fun history(chatId: String): ArrayList<NotificationCompat.MessagingStyle.Message> =
+        histories.getOrPut(chatId) { ArrayList() }
+
+    fun clearHistory(chatId: String) {
+        histories.remove(chatId)
+    }
+
+    /** ملخص المجموعه: لما يبقى فيه أكتر من محادثه، النظام بيجمعهم تحت التطبيق. */
+    fun summary(ctx: Context, nm: NotificationManager) {
+        runCatching {
+            val chats = nm.activeNotifications.count {
+                it.notification.group == "chats" &&
+                    (it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0
+            }
+            if (chats < 2) {
+                nm.cancel(SUMMARY_ID)
+                return@runCatching
+            }
+            val s = NotificationCompat.Builder(ctx, CH_MSG)
+                .setSmallIcon(R.drawable.ic_stat_chat)
+                .setColor(0xFF8B5CF6.toInt())
+                .setContentTitle("دردشة")
+                .setContentText("عندك رسايل جديده")
+                .setGroup("chats")
+                .setGroupSummary(true)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(SUMMARY_ID, s)
+        }
+    }
 }
 
 class MsgService : FirebaseMessagingService() {
@@ -152,15 +188,39 @@ class MsgService : FirebaseMessagingService() {
         else fromName
 
         val b = NotificationCompat.Builder(this, channel)
-            .setSmallIcon(R.drawable.app_icon)
+            .setSmallIcon(R.drawable.ic_stat_chat)
+            .setColor(0xFF8B5CF6.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pi)
+        if (type == "call" || type == "missed") {
+            b.setDefaults(NotificationCompat.DEFAULT_ALL)
+        } else {
+            // زي واتساب: إشعار واحد لكل محادثه بيتحدّث في مكانه، مجموع تحت التطبيق، وفيه رد سريع
+            val me = androidx.core.app.Person.Builder().setName(Store.meName.ifBlank { "أنا" }).build()
+            val who = androidx.core.app.Person.Builder().setName(fromName.ifBlank { "مستخدم" }).build()
+            val hist = Notify.history(chatId)
+            hist.add(NotificationCompat.MessagingStyle.Message(
+                if (text.isBlank()) "رساله جديده" else text, System.currentTimeMillis(), who))
+            while (hist.size > 8) hist.removeAt(0)
+            val st = NotificationCompat.MessagingStyle(me).setConversationTitle(fromName)
+            for (h in hist) st.addMessage(h)
+            b.setStyle(st)
+            b.setGroup("chats")
+            val reply = android.app.RemoteInput.Builder("reply_text").setLabel("اكتب رد…").build()
+            val ri = Intent(this, ReplyReceiver::class.java).apply {
+                putExtra("chat_id", chatId)
+                putExtra("peer_name", fromName)
+            }
+            val rpi = PendingIntent.getBroadcast(
+                this, ("reply" + chatId).hashCode(), ri,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            b.addAction(NotificationCompat.Action.Builder(0, "رد", rpi).addRemoteInput(reply).build())
+        }
         if (type == "call") {
             // المكالمه لازم تفتح شاشة الرنين (بزرار رد ورفض) مش المحادثه
             val ring = Intent(this, IncomingCallActivity::class.java).apply {
@@ -207,10 +267,26 @@ class MsgService : FirebaseMessagingService() {
             b.addAction(0, "رفض", decPi)
         }
         val id = if (callId.isNotBlank()) callId.hashCode() else chatId.hashCode()
-        try {
-            nm.notify(id, b.build())
-        } catch (ignored: Exception) {
+        if (callId.isNotBlank()) {
+            try {
+                nm.notify(id, b.build())
+            } catch (ignored: Exception) {
+            }
+            return
         }
+        // رساله: صورة المرسل تبقى الأيقونه الكبيره، وبعد 1.2 ثانيه نطلع الإشعار بأي حال
+        val posted = java.util.concurrent.atomic.AtomicBoolean(false)
+        val post = { av: android.graphics.Bitmap? ->
+            if (posted.compareAndSet(false, true)) {
+                runCatching {
+                    if (av != null) b.setLargeIcon(av)
+                    nm.notify(id, b.build())
+                    Notify.summary(this, nm)
+                }
+            }
+        }
+        runCatching { Store.readChatUser(Store.canon(fromName)) { av, _ -> post(decodeAvatarB64(av)) } }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ post(null) }, 1200)
     }
 }
 
