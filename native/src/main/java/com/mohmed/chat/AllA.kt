@@ -188,6 +188,8 @@ class NativeLoginActivity : Activity() {
 
 /** قايمة المحادثات النيتف على بيانات فايربيز. */
 class ChatListActivity : Activity() {
+    private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
+
 
     private lateinit var content: FrameLayout
     private var alive = true
