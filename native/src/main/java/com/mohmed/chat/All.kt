@@ -170,9 +170,16 @@ class NativeLoginActivity : Activity() {
         }
         val done: (String?) -> Unit = { err ->
             if (err == null) {
-                Notify.register(this)
-                startActivity(Intent(this, ChatListActivity::class.java))
-                finish()
+                Auth.checkEnabled { on ->
+                    if (!on) {
+                        Auth.signOut()
+                        Toast.makeText(this, "التسجيل مقفول دلوقتي، جرّب بعد شوية", Toast.LENGTH_LONG).show()
+                    } else {
+                        Notify.register(this)
+                        startActivity(Intent(this, ChatListActivity::class.java))
+                        finish()
+                    }
+                }
             } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
         }
         if (registerMode) Auth.register(u, p, done) else Auth.login(u, p, done)
@@ -186,6 +193,39 @@ class ChatListActivity : Activity() {
     private var alive = true
     private var me: UserRow? = null
     private var chats: List<ChatRow> = emptyList()
+    private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
+    private val peerTried = HashSet<String>()
+
+    /** الصورة والتوثيق من نفس المكان اللي الويب بيقرأ منه: chat_users/<username> */
+    private fun loadPeer(uid: String) {
+        if (peerTried.contains(uid)) return
+        peerTried.add(uid)
+        Store.db.collection("users").document(uid).get()
+            .addOnSuccessListener { doc ->
+                val uname = doc.getString("username")
+                if (uname.isNullOrBlank()) return@addOnSuccessListener
+                com.google.firebase.database.FirebaseDatabase.getInstance()
+                    .getReference("chat_users").child(uname)
+                    .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
+                        override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                            val av = s.child("avatar").getValue(String::class.java)
+                            val ver = s.child("verified").getValue(Boolean::class.java) ?: false
+                            peerInfo[uid] = Pair(decodeAvatar(av), ver)
+                            if (alive) render()
+                        }
+                        override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+                    })
+            }
+    }
+
+    private fun decodeAvatar(raw: String?): android.graphics.Bitmap? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            val b64 = if (raw.contains(",")) raw.substringAfter(",") else raw
+            val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (e: Exception) { null }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -212,13 +252,16 @@ class ChatListActivity : Activity() {
         if (!alive) return
         content.removeAllViews()
         val rows = chats.map { c ->
+            loadPeer(c.peerUid)
+            val info = peerInfo[c.peerUid]
             ChatListScreen.Row(
                 name = c.peerName.ifBlank { "@" + c.peerUid.take(6) },
                 last = c.lastText,
                 time = clockTime(c.lastTs),
                 unread = 0,
                 online = false,
-                avatar = null
+                avatar = info?.first,
+                verified = info?.second ?: false
             )
         }
         val m = ChatListScreen.Model(
