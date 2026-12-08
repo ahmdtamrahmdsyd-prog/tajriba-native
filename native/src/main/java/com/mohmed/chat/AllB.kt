@@ -114,7 +114,11 @@ class ChatRoomActivity : Activity() {
         }
     }
 
-    override fun onDestroy() { alive = false; super.onDestroy() }
+    override fun onDestroy() {
+        runCatching { ChatMedia.stopVoice() }
+        alive = false
+        super.onDestroy()
+    }
 
     private fun render() {
         if (!alive) return
@@ -418,6 +422,19 @@ class ChatRoomActivity : Activity() {
             if (sendIt) Toast.makeText(this, "التسجيل قصير جدًا", Toast.LENGTH_SHORT).show()
             return
         }
+        // لازم الملف يتقرا كمده صوتيه قبل الإرسال: لو مش مقروء يبقى التسجيل بايظ
+        val retriever = android.media.MediaMetadataRetriever()
+        val realMs = runCatching {
+            retriever.setDataSource(f.absolutePath)
+            retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        }.getOrDefault(0L)
+        runCatching { retriever.release() }
+        if (realMs < 500L) {
+            runCatching { f.delete() }
+            Toast.makeText(this, "التسجيل قصير جدًا أو مش سليم، جرّب تاني", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val realSecs = Math.max(1, Math.round(realMs / 1000.0).toInt())
         Thread {
             val bytes = runCatching { f.readBytes() }.getOrNull()
             runOnUiThread {
@@ -429,7 +446,7 @@ class ChatRoomActivity : Activity() {
                 }
                 val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
                 val url = "data:audio/mp4;base64," + b64
-                Store.sendAudio(chatId, Store.meName, peerUid, url, secs) { err ->
+                Store.sendAudio(chatId, Store.meName, peerName, url, realSecs) { err ->
                     if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
                 }
                 runCatching { f.delete() }

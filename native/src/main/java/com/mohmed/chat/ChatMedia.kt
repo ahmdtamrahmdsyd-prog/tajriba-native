@@ -211,42 +211,50 @@ object ChatMedia {
 
     /** معاينه قبل الإرسال زي مودال الويب: الصوره + إرسال/إلغاء. */
     // ===== الرسايل الصوتيه =====
-    private var player: android.media.MediaPlayer? = null
+    private var player: androidx.media3.exoplayer.ExoPlayer? = null
     private var playingKey = ""
+    private val voiceTicker = android.os.Handler(android.os.Looper.getMainLooper())
 
-    fun fmtDur(sec: Int): String {
-        val s = if (sec < 0) 0 else sec
-        val m = s / 60
-        val r = s % 60
-        return "" + m + ":" + (if (r < 10) "0" else "") + r
+    /** بيفصل النوع من أول بايتات الملف بدل ما نسميه m4a على طول. */
+    private fun extOf(b: ByteArray): String {
+        if (b.size > 12 && b[0] == 0x52.toByte() && b[1] == 0x49.toByte() && b[8] == 0x57.toByte()) return "wav"
+        if (b.size > 12 && b[4] == 0x66.toByte() && b[5] == 0x74.toByte() && b[6] == 0x79.toByte()) return "m4a"
+        if (b.size > 4 && b[0] == 0x1A.toByte() && b[1] == 0x45.toByte() && b[2] == 0xDF.toByte()) return "webm"
+        if (b.size > 4 && b[0] == 0x4F.toByte() && b[1] == 0x67.toByte() && b[2] == 0x67.toByte()) return "ogg"
+        return "bin"
     }
 
-    /** فايل مؤقت للصوت جوه الكاش، بيتكتب مره واحده لكل مقطع. */
     private fun voiceFile(ctx: Context, dataUrl: String): java.io.File? = runCatching {
         val b64 = if (dataUrl.contains(",")) dataUrl.substring(dataUrl.indexOf(",") + 1) else dataUrl
         val bytes = Base64.decode(b64, Base64.DEFAULT)
-        val f = java.io.File(ctx.cacheDir, "vn_" + key(dataUrl) + ".m4a")
+        if (bytes.isEmpty()) return@runCatching null
+        val f = java.io.File(ctx.cacheDir, "vn_" + key(dataUrl) + "." + extOf(bytes))
         if (!f.exists() || f.length() != bytes.size.toLong()) f.writeBytes(bytes)
         f
     }.getOrNull()
 
-    /** مشغل الرساله الصوتيه: زرار تشغيل/وقف + شريط + المده، زي الويب. */
+    /** وقف المشغل المشترك وتحريره. */
+    fun stopVoice() {
+        voiceTicker.removeCallbacksAndMessages(null)
+        runCatching { player?.release() }
+        player = null
+        playingKey = ""
+    }
+
     fun voiceView(ctx: Context, dataUrl: String, dur: Int, mine: Boolean): View {
         val k = key(dataUrl)
         val view = VoiceBubbleView(ctx, dur, mine, dataUrl.hashCode(), {})
         val holder = FrameLayout(ctx)
         holder.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        if (playingKey == k && player != null) view.playing = runCatching { player!!.isPlaying }.getOrDefault(false)
 
-        val ticker = android.os.Handler(android.os.Looper.getMainLooper())
         val prog = object : Runnable {
             override fun run() {
-                val mp = player
-                if (mp != null && playingKey == k) {
-                    val total = Math.max(1, if (dur > 0) dur else runCatching { mp.duration / 1000 }.getOrDefault(1))
-                    view.progress = Math.min(1f, (runCatching { mp.currentPosition }.getOrDefault(0) / 1000f) / total)
-                    view.playing = runCatching { mp.isPlaying }.getOrDefault(false)
-                    ticker.postDelayed(this, 120L)
+                val ex = player
+                if (ex != null && playingKey == k) {
+                    val total = if (ex.duration > 0) ex.duration else (dur * 1000L)
+                    if (total > 0) view.progress = Math.min(1f, ex.currentPosition.toFloat() / total.toFloat())
+                    view.playing = ex.isPlaying
+                    if (ex.isPlaying) voiceTicker.postDelayed(this, 120L)
                 } else {
                     view.playing = false
                 }
@@ -254,46 +262,44 @@ object ChatMedia {
         }
 
         val tap = View.OnClickListener {
-            if (playingKey == k && player != null) {
-                val mp = player!!
-                if (runCatching { mp.isPlaying }.getOrDefault(false)) {
-                    runCatching { mp.pause() }
-                    view.playing = false
-                } else {
-                    runCatching { mp.start() }
-                    view.playing = true
-                    ticker.post(prog)
-                }
+            val ex = player
+            if (ex != null && playingKey == k) {
+                if (ex.isPlaying) ex.pause() else ex.play()
+                view.playing = ex.isPlaying
+                voiceTicker.post(prog)
                 return@OnClickListener
             }
-            runCatching { player?.release() }
-            player = null
-            playingKey = ""
-            view.progress = 0f
+            stopVoice()
             val f = voiceFile(ctx, dataUrl)
             if (f == null) {
-                android.widget.Toast.makeText(ctx, "مش قادر أشغل الرساله", android.widget.Toast.LENGTH_SHORT).show()
+                view.error = true
                 return@OnClickListener
             }
-            val mp = android.media.MediaPlayer()
-            val ok = runCatching {
-                mp.setDataSource(f.absolutePath)
-                mp.setOnCompletionListener {
-                    view.playing = false
-                    view.progress = 0f
-                    ticker.removeCallbacksAndMessages(null)
-                }
-                mp.prepare()
-                mp.start()
-            }.isSuccess
-            if (ok) {
-                player = mp
+            try {
+                val p = androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build()
+                p.setMediaItem(androidx.media3.common.MediaItem.fromUri(android.net.Uri.fromFile(f)))
+                p.addListener(object : androidx.media3.common.Player.Listener {
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        view.error = true
+                        view.playing = false
+                        stopVoice()
+                    }
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == androidx.media3.common.Player.STATE_ENDED) {
+                            view.playing = false
+                            view.progress = 0f
+                        }
+                    }
+                })
+                p.prepare()
+                p.play()
+                player = p
                 playingKey = k
                 view.playing = true
-                ticker.post(prog)
-            } else {
-                runCatching { mp.release() }
-                android.widget.Toast.makeText(ctx, "مش قادر أشغل الرساله", android.widget.Toast.LENGTH_SHORT).show()
+                view.progress = 0f
+                voiceTicker.post(prog)
+            } catch (e: Exception) {
+                view.error = true
             }
         }
         view.setOnClickListener(tap)

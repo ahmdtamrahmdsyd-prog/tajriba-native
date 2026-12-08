@@ -188,6 +188,8 @@ class VoiceBubbleView(
         set(v) { field = v; invalidate() }
     var progress: Float = 0f
         set(v) { field = v; invalidate() }
+    var error: Boolean = false
+        set(v) { field = v; invalidate() }
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
@@ -235,7 +237,19 @@ class VoiceBubbleView(
             p.shader = null
             p.color = Color.WHITE
         }
-        if (playing) {
+        if (error) {
+            val s = play * 0.34f
+            p.color = 0xFFFB7185.toInt()
+            p.strokeWidth = Math.max(2f, play * 0.09f)
+            p.style = Paint.Style.STROKE
+            canvas.drawCircle(cx, cy, s, p)
+            p.style = Paint.Style.FILL
+            val fx = cx
+            val fy = cy
+            canvas.drawRoundRect(fx - s * 0.10f, fy - s * 0.55f, fx + s * 0.10f, fy + s * 0.20f, s * 0.1f, s * 0.1f, p)
+            canvas.drawCircle(fx, fy + s * 0.52f, s * 0.12f, p)
+            p.color = Color.WHITE
+        } else if (playing) {
             val bw = play * 0.11f
             val bh = play * 0.34f
             r.set(cx - bw * 1.9f, cy - bh / 2f, cx - bw * 0.9f, cy + bh / 2f)
