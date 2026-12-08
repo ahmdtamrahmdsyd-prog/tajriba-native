@@ -1,0 +1,231 @@
+package com.mohmed.chat
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.os.Bundle
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import com.mohmed.chat.nativeui.ChatListScreen
+import com.mohmed.chat.nativeui.ChatScreen
+import com.mohmed.chat.nativeui.LoginScreen
+import com.mohmed.chat.nativeui.NativeStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** كل العناصر تحت الـView بالترتيب. */
+fun allViews(v: View, out: MutableList<View> = ArrayList()): MutableList<View> {
+    out.add(v)
+    if (v is ViewGroup) for (i in 0 until v.childCount) allViews(v.getChildAt(i), out)
+    return out
+}
+
+/** أول عنصر نصّي بنفس النص. */
+fun View.findText(text: String): TextView? =
+    allViews(this).filterIsInstance<TextView>().firstOrNull { it.text?.toString() == text }
+
+/** أول شاشة: الدخول النيتف على نفس فايربيز. */
+class NativeLoginActivity : Activity() {
+
+    private var registerMode = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Store.uid() != null) {
+            startActivity(Intent(this, ChatListActivity::class.java))
+            finish()
+            return
+        }
+        show()
+    }
+
+    private fun logo(): Bitmap? = try {
+        (packageManager.getApplicationIcon(packageName) as? BitmapDrawable)?.bitmap
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun show() {
+        val texts = if (registerMode)
+            LoginScreen.Texts(submit = "إنشاء الحساب")
+        else LoginScreen.Texts()
+        val root = LoginScreen.build(this, logo(), texts)
+        setContentView(root)
+
+        val fields = allViews(root).filterIsInstance<EditText>()
+        val user = fields.getOrNull(0)
+        val pass = fields.getOrNull(1)
+        user?.imeOptions = EditorInfo.IME_ACTION_NEXT
+        pass?.imeOptions = EditorInfo.IME_ACTION_DONE
+        pass?.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { submit(user, pass); true } else false
+        }
+        root.findText(texts.submit)?.setOnClickListener { submit(user, pass) }
+        root.findText("تسجيل الدخول")?.setOnClickListener { if (registerMode) { registerMode = false; show() } }
+        root.findText("إنشاء حساب")?.setOnClickListener { if (!registerMode) { registerMode = true; show() } }
+    }
+
+    private fun submit(user: EditText?, pass: EditText?) {
+        val u = user?.text?.toString()?.trim().orEmpty()
+        val p = pass?.text?.toString().orEmpty()
+        if (u.isBlank() || p.isBlank()) {
+            Toast.makeText(this, "اكتب اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val done: (String?) -> Unit = { err ->
+            if (err == null) {
+                startActivity(Intent(this, ChatListActivity::class.java))
+                finish()
+            } else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+        }
+        if (registerMode) Store.register(u, p, done) else Store.login(u, p, done)
+    }
+}
+
+/** قايمة المحادثات النيتف على بيانات فايربيز. */
+class ChatListActivity : Activity() {
+
+    private lateinit var content: FrameLayout
+    private var alive = true
+    private var me: UserRow? = null
+    private var chats: List<ChatRow> = emptyList()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Store.uid() == null) {
+            startActivity(Intent(this, NativeLoginActivity::class.java))
+            finish()
+            return
+        }
+        content = FrameLayout(this)
+        content.setBackgroundColor(0xFF030712.toInt())
+        setContentView(content)
+        Store.myProfile { row -> if (alive) { me = row; render() } }
+        Store.listenChats(Store.uid() ?: "") { list -> if (alive) { chats = list; render() } }
+    }
+
+    override fun onDestroy() { alive = false; super.onDestroy() }
+
+    private fun render() {
+        if (!alive) return
+        content.removeAllViews()
+        val rows = chats.map { c ->
+            ChatListScreen.Row(
+                name = c.peerName.ifBlank { "@" + c.peerUid.take(6) },
+                last = c.lastText,
+                time = clock(c.lastTs),
+                unread = 0,
+                online = false,
+                avatar = null
+            )
+        }
+        val m = ChatListScreen.Model(
+            meName = me?.name?.ifBlank { me?.username ?: "" } ?: "",
+            meInitial = (me?.name?.firstOrNull() ?: 'U').toString(),
+            status = "متصل الآن",
+            rows = rows
+        )
+        content.addView(ChatListScreen.build(this, m, ChatListScreen.Handlers(
+            onRow = { i ->
+                val c = chats.getOrNull(i)
+                if (c != null) {
+                    startActivity(Intent(this, ChatRoomActivity::class.java).apply {
+                        putExtra("chat_id", c.id)
+                        putExtra("peer_uid", c.peerUid)
+                        putExtra("peer_name", c.peerName)
+                    })
+                }
+            }
+        )))
+    }
+
+    private fun clock(ts: Long): String {
+        if (ts <= 0L) return ""
+        val sameDay = System.currentTimeMillis() - ts < 24 * 60 * 60 * 1000L
+        val f = if (sameDay) SimpleDateFormat("HH:mm", Locale.US) else SimpleDateFormat("dd/MM", Locale.US)
+        return f.format(Date(ts))
+    }
+}
+
+/** غرفة المحادثة النيتف: رسائل حقيقية وإرسال. */
+class ChatRoomActivity : Activity() {
+
+    private lateinit var content: FrameLayout
+    private var alive = true
+    private var chatId: String = ""
+    private var peerName: String = ""
+    private var msgs: List<Map<String, Any?>> = emptyList()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        chatId = intent.getStringExtra("chat_id").orEmpty()
+        peerName = intent.getStringExtra("peer_name").orEmpty().ifBlank { "المستخدم" }
+        if (Store.uid() == null || chatId.isBlank()) { finish(); return }
+        content = FrameLayout(this)
+        content.setBackgroundColor(ChatScreen.BG)
+        setContentView(content)
+        Store.listenMessages(chatId) { list -> if (alive) { msgs = list; render() } }
+    }
+
+    override fun onDestroy() { alive = false; super.onDestroy() }
+
+    private fun clock(ts: Long): String =
+        if (ts <= 0L) "" else SimpleDateFormat("HH:mm", Locale.US).format(Date(ts))
+
+    private fun render() {
+        if (!alive) return
+        content.removeAllViews()
+        val myUid = Store.uid()
+        val list = msgs.mapNotNull { m ->
+            val text = m["text"] as? String ?: return@mapNotNull null
+            if (text.isBlank()) return@mapNotNull null
+            ChatScreen.Msg(text = text, time = clock((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == myUid)
+        }
+        val model = ChatScreen.Model(peerName = peerName, status = "متصل الآن", online = true, msgs = list)
+        val root = ChatScreen.build(this, model)
+        content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.findText(ChatScreen.ICON_BACK)?.setOnClickListener { finish() }
+
+        val hint = root.findText(model.hint) ?: return
+        val parent = hint.parent as? ViewGroup ?: return
+        val idx = parent.indexOfChild(hint)
+        val lp = hint.layoutParams
+        val ed = EditText(this)
+        ed.typeface = NativeStyle.cairo(this, 600)
+        ed.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
+        ed.setTextColor(Color.WHITE)
+        ed.setHintTextColor(ChatScreen.FIELD_HINT)
+        ed.hint = model.hint
+        ed.includeFontPadding = false
+        ed.background = hint.background
+        ed.setPadding(hint.paddingLeft, 0, hint.paddingRight, 0)
+        ed.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        ed.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        ed.imeOptions = EditorInfo.IME_ACTION_SEND
+        ed.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) { send(ed); true } else false
+        }
+        parent.removeViewAt(idx)
+        parent.addView(ed, idx, lp)
+    }
+
+    private fun send(ed: EditText) {
+        val text = ed.text.toString().trim()
+        if (text.isEmpty()) return
+        ed.setText("")
+        Store.send(chatId, Store.uid() ?: "", text) { err ->
+            if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+        }
+    }
+}
