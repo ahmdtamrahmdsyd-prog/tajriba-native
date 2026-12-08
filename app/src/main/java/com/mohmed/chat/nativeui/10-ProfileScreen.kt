@@ -112,8 +112,12 @@ object ProfileScreen {
         )
         card.clipChildren = false
         card.clipToPadding = false
-        val cardW = minOf(dp(ctx, CARD_W), ctx.resources.displayMetrics.widthPixels - dp(ctx, 24f))
-        root.addView(card, FrameLayout.LayoutParams(cardW, dp(ctx, CARD_H), Gravity.CENTER))
+        // leftMargin جوه FrameLayout RTL بيتلغى ويرمى المحتوى على اليمين — فبنثبّت اتجاه الكارت LTR
+        card.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        val dm = ctx.resources.displayMetrics
+        val cardW = minOf(dp(ctx, CARD_W), dm.widthPixels - dp(ctx, 32f))
+        val cardH = minOf(dp(ctx, CARD_H), dm.heightPixels - dp(ctx, 80f))
+        root.addView(card, FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER))
 
         // زر الإغلاق: absolute top-5 left-5
         val close = NativeStyle.iconView(ctx, ICON_XMARK, 16f, CLOSE_TXT)
