@@ -121,10 +121,29 @@ class MsgService : FirebaseMessagingService() {
                 this, ("ring" + callId).hashCode(), ring,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val acc = Intent(this, IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("call_id", callId)
+                putExtra("caller_name", fromName)
+                putExtra("auto_accept", true)
+            }
+            val dec = Intent(this, IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("call_id", callId)
+                putExtra("caller_name", fromName)
+                putExtra("auto_decline", true)
+            }
+            val accPi = PendingIntent.getActivity(this, ("acc" + callId).hashCode(), acc,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val decPi = PendingIntent.getActivity(this, ("dec" + callId).hashCode(), dec,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             b.setCategory(NotificationCompat.CATEGORY_CALL)
             b.setOngoing(true)
             b.setContentIntent(ringPi)
             b.setFullScreenIntent(ringPi, true)
+            // رد/رفض من الدرج من غير ما يفتح التطبيق
+            b.addAction(0, "رد", accPi)
+            b.addAction(0, "رفض", decPi)
         }
         val id = if (callId.isNotBlank()) callId.hashCode() else chatId.hashCode()
         try {
