@@ -211,7 +211,7 @@ object ChatScreen {
             bLp.marginEnd = dp(ctx, 6f)
             nameRow.addView(badgeBox, bLp)
         }
-        val name = line(ctx, m.peerName, 16f, 0xFFFFFFFF.toInt(), 900, 24f, nudge = -2f)
+        val name = line(ctx, m.peerName, 17f, 0xFFFFFFFF.toInt(), 900, 25f, nudge = -2f)
         name.gravity = Gravity.RIGHT
         nameRow.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 20f)))
 
@@ -245,7 +245,7 @@ object ChatScreen {
         val avBorder = View(ctx)
         avBorder.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 12f), fillSolid = 0x00000000, strokeColor = AV_LINE, strokeWidthPx = NativeStyle.dp(ctx, 1f))
         avFrame.addView(avBorder, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        val avLp = LinearLayout.LayoutParams(dp(ctx, 40f), dp(ctx, 40f))
+        val avLp = LinearLayout.LayoutParams(dp(ctx, 44f), dp(ctx, 44f))
         avLp.marginStart = dp(ctx, 8f)
         hdr.addView(avFrame, avLp)
 

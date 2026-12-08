@@ -132,7 +132,7 @@ object ChatListScreen {
                 FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             )
         } else {
-            val av = s.text(ctx, m.meInitial, 16f, 0xFFFFFFFF.toInt(), 900)
+            val av = s.text(ctx, m.meInitial, 18f, 0xFFFFFFFF.toInt(), 900)
             av.gravity = Gravity.CENTER
             av.background = NativeStyle.DiagGradient(
                 intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()), s.dp(ctx, 16f),
@@ -152,7 +152,7 @@ object ChatListScreen {
         midLp.marginStart = s.dpi(ctx, 12f)
         midLp.marginEnd = s.dpi(ctx, 12f)
 
-        val name = s.text(ctx, m.meName, 15f, 0xFFFFFFFF.toInt(), 900)
+        val name = s.text(ctx, m.meName, 18f, 0xFFFFFFFF.toInt(), 900)
         name.letterSpacing = 0.2f / 15f
         name.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
         mid.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 19f)))
@@ -173,7 +173,7 @@ object ChatListScreen {
         val dotInner = FrameLayout.LayoutParams(s.dpi(ctx, 7f), s.dpi(ctx, 7f))
         dotInner.gravity = Gravity.CENTER
         dotRing.addView(dot, dotInner)
-        val status = s.text(ctx, m.status, 10.5f, GREEN, 700)
+        val status = s.text(ctx, m.status, 12f, GREEN, 700)
         val stLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         stLp.marginEnd = s.dpi(ctx, 6f)
         subRow.addView(status, stLp)
@@ -359,12 +359,12 @@ object ChatListScreen {
         box.setPadding(s.dpi(ctx, 14f), 0, s.dpi(ctx, 14f), 0)
         box.background = NativeStyle.Box(ctx, s.dp(ctx, 18f), fillSolid = SEARCH_BG, strokeColor = SEARCH_LINE)
         // الشكل المطلوب: خانة بحث واحده بعرض الشاشه والمكبّر جوّاها، مفيش زرار مربع جنبها
-        val boxLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 48f), 1f)
+        val boxLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 52f), 1f)
         searchWrap.addView(box, boxLp)
 
         val mag = s.iconView(ctx, "\uF002", 12f, SEARCH_HINT)
         box.addView(mag, LinearLayout.LayoutParams(s.dpi(ctx, 14f), s.dpi(ctx, 14f)))
-        val hint = s.text(ctx, m.searchHint, 12.5f, SEARCH_HINT, 600)
+        val hint = s.text(ctx, m.searchHint, 13f, SEARCH_HINT, 600)
         hint.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         val hintLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         hintLp.marginStart = s.dpi(ctx, 10f)

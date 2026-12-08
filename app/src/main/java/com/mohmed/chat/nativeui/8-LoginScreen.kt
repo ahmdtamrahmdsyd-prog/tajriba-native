@@ -74,14 +74,14 @@ object LoginScreen {
             glowColor = 0x8F8B5CF6.toInt(), glowDy = s.dp(ctx, 20f), glowBlur = s.dp(ctx, 44f), glowSpread = -s.dp(ctx, 14f)
         )
         if (logo != null) {
-            val iv = RoundLogoView(ctx, logo, s.dp(ctx, 26f))
+            val iv = RoundLogoView(ctx, logo, s.dp(ctx, 28f))
             logoBox.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        val logoLp = LinearLayout.LayoutParams(s.dpi(ctx, 88f), s.dpi(ctx, 88f))
+        val logoLp = LinearLayout.LayoutParams(s.dpi(ctx, 96f), s.dpi(ctx, 96f))
         logoLp.gravity = Gravity.CENTER_HORIZONTAL
         card.addView(logoBox, logoLp)
 
-        val title = s.text(ctx, t.title, 23f, s.TITLE, 900)
+        val title = s.text(ctx, t.title, 24f, s.TITLE, 900)
         title.letterSpacing = 0.2f / 23f
         val titleLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         titleLp.topMargin = s.dpi(ctx, 12f)
@@ -91,7 +91,7 @@ object LoginScreen {
         val atStart = t.subBefore.length
         sub.setSpan(ForegroundColorSpan(s.SUB_AT), atStart, sub.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         sub.setSpan(WeightSpan(s.cairo(ctx, 900)), atStart, sub.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        val subView = s.text(ctx, sub, 12f, s.SUB, 700)
+        val subView = s.text(ctx, sub, 12.5f, s.SUB, 700)
         val subLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 23f))
         subLp.topMargin = s.dpi(ctx, 1f)
         card.addView(subView, subLp)
@@ -133,7 +133,7 @@ object LoginScreen {
         val f2Lp = (f2.layoutParams as LinearLayout.LayoutParams).apply { topMargin = s.dpi(ctx, 12f) }
         form.addView(f2, f2Lp)
 
-        val submit = s.text(ctx, t.submit, 13f, 0xFFFFFFFF.toInt(), 900)
+        val submit = s.text(ctx, t.submit, 15f, 0xFFFFFFFF.toInt(), 900)
         submit.letterSpacing = 0.2f / 13f
         submit.background = NativeStyle.DiagGradient(
             intArrayOf(s.PURPLE, s.PURPLE_D, s.PURPLE_DD), s.dp(ctx, 16f),
