@@ -13,6 +13,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -685,6 +686,10 @@ class NewChatActivity : Activity() {
         val m = NewChatScreen.Model(query = query)
         val root = NewChatScreen.build(this, m)
         setContentView(root)
+        window.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
 
         val fields = allViews(root).filterIsInstance<EditText>()
         val ed = fields.firstOrNull()
@@ -698,6 +703,12 @@ class NewChatActivity : Activity() {
             ed.imeOptions = EditorInfo.IME_ACTION_GO
             ed.setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_GO) { start(ed.text.toString()); true } else false
+            }
+            // التركيز والكيبورد من أول ما الشاشه تفتح
+            ed.requestFocus()
+            ed.post {
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                imm?.showSoftInput(ed, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
             }
         }
         root.findText(NewChatScreen.ICON_XMARK)?.setOnClickListener { finish() }
