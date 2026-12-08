@@ -44,6 +44,7 @@
         </service>
         <activity android:name=".StoryComposerActivity" android:exported="false" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
         <activity android:name=".StoryViewerActivity" android:exported="false" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+        <receiver android:name=".RingStopReceiver" android:exported="false" />
     </application>
 </manifest>
 
