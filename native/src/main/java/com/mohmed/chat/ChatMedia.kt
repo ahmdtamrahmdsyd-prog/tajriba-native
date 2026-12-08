@@ -1,0 +1,213 @@
+package com.mohmed.chat
+
+import android.app.Dialog
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import android.net.Uri
+import android.os.Build
+import android.util.Base64
+import android.util.LruCache
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import com.mohmed.chat.nativeui.NativeStyle
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+
+/**
+ * صور الشات: ضغط قبل الإرسال بنفس أرقام الويب، وعرضها جوّه الفقاعه.
+ * الويب (compressChatImage): يحاول [1280,0.75] ثم [1024,0.62] ثم [800,0.5] ثم [640,0.42]
+ * ويقبل أول نتيجة طولها <= 700000، وإلا 480×480 بجودة 0.35 بحد 900000.
+ */
+object ChatMedia {
+
+    private val TRIES = arrayOf(intArrayOf(1280, 75), intArrayOf(1024, 62), intArrayOf(800, 50), intArrayOf(640, 42))
+    private const val MAX_URL = 700000
+    private const val MAX_URL_FALLBACK = 900000
+
+    private val cache = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
+    /** يرجّع data:image/jpeg;base64,... أو "" لو الصوره مش مقروءه. */
+    fun compress(ctx: Context, uri: Uri): String {
+        val src = readBitmap(ctx, uri) ?: return ""
+        try {
+            for (t in TRIES) {
+                val out = render(src, t[0], t[1] / 100f, false)
+                if (out.isNotEmpty() && out.length <= MAX_URL) return out
+            }
+            val last = render(src, 480, 0.35f, true)
+            return if (last.isNotEmpty() && last.length <= MAX_URL_FALLBACK) last else ""
+        } catch (e: Throwable) {
+            return ""
+        } finally {
+            if (!src.isRecycled) src.recycle()
+        }
+    }
+
+    private fun render(src: Bitmap, maxDim: Int, q: Float, square: Boolean): String {
+        val w0 = src.width
+        val h0 = src.height
+        if (w0 <= 0 || h0 <= 0) return ""
+        val sc = if (square) 1f else Math.min(1f, maxDim.toFloat() / Math.max(w0, h0))
+        val cw = Math.max(1, Math.round(w0 * sc))
+        val ch = Math.max(1, Math.round(h0 * sc))
+        val out = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(Color.WHITE)
+        c.drawBitmap(src, null, Rect(0, 0, cw, ch), Paint(Paint.FILTER_BITMAP_FLAG))
+        val bos = ByteArrayOutputStream()
+        out.compress(Bitmap.CompressFormat.JPEG, Math.round(q * 100f), bos)
+        out.recycle()
+        return "data:image/jpeg;base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /** يقرا الصوره من المعرض، يقلّبها لو الـEXIF محتاج، ويصغّرها لو كبيره. */
+    private fun readBitmap(ctx: Context, uri: Uri): Bitmap? {
+        val bytes = try {
+            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        } catch (e: Throwable) {
+            null
+        } ?: return null
+        if (bytes.isEmpty()) return null
+        val bounds = BitmapFactory.Options()
+        bounds.inJustDecodeBounds = true
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2400) sample *= 2
+        val opts = BitmapFactory.Options()
+        opts.inSampleSize = sample
+        val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
+        val deg = try {
+            if (Build.VERSION.SDK_INT >= 24) {
+                val ex = android.media.ExifInterface(ByteArrayInputStream(bytes))
+                when (ex.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90
+                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270
+                    else -> 0
+                }
+            } else 0
+        } catch (e: Throwable) {
+            0
+        }
+        if (deg == 0) return raw
+        return try {
+            val m = Matrix()
+            m.postRotate(deg.toFloat())
+            val rot = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+            if (rot !== raw) raw.recycle()
+            rot
+        } catch (e: Throwable) {
+            raw
+        }
+    }
+
+    private fun key(dataUrl: String): String = "" + dataUrl.hashCode() + ":" + dataUrl.length
+
+    fun decode(dataUrl: String): Bitmap? {
+        val i = dataUrl.indexOf(',')
+        if (i < 0) return null
+        cache.get(key(dataUrl))?.let { return it }
+        return try {
+            val raw = Base64.decode(dataUrl.substring(i + 1), Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(raw, 0, raw.size)
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
+    /** صوره جوّه الفقاعه بزوايا مدوّره. بتتقاس أول ما الصوره تتفك. */
+    fun bubbleView(ctx: Context, dataUrl: String, maxW: Int, maxH: Int): View {
+        val holder = FrameLayout(ctx)
+        val img = RoundImg(ctx)
+        holder.addView(img, FrameLayout.LayoutParams(maxW, Math.round(maxW * 0.72f)))
+        val k = key(dataUrl)
+        val ready = cache.get(k)
+        if (ready != null) {
+            fit(holder, img, ready, maxW, maxH)
+            return holder
+        }
+        Thread {
+            val b = decode(dataUrl)
+            if (b != null) cache.put(k, b)
+            holder.post { if (b != null) fit(holder, img, b, maxW, maxH) }
+        }.start()
+        return holder
+    }
+
+    private fun fit(holder: FrameLayout, img: RoundImg, b: Bitmap, maxW: Int, maxH: Int) {
+        if (b.width <= 0 || b.height <= 0) return
+        val sc = Math.min(1f, Math.min(maxW.toFloat() / b.width, maxH.toFloat() / b.height))
+        var cw = Math.max(1, Math.round(b.width * sc))
+        var ch = Math.max(1, Math.round(b.height * sc))
+        if (cw > maxW) {
+            ch = Math.max(1, Math.round(ch * (maxW.toFloat() / cw)))
+            cw = maxW
+        }
+        img.bmp = b
+        val lp = (holder.layoutParams as? LinearLayout.LayoutParams)
+            ?: LinearLayout.LayoutParams(cw, ch)
+        lp.width = cw
+        lp.height = ch
+        holder.layoutParams = lp
+    }
+
+    /** فتح الصوره على الشاشه كلها، ولمسه تقفل. */
+    fun open(ctx: Context, dataUrl: String) {
+        val b = decode(dataUrl) ?: return
+        val d = Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val root = FrameLayout(ctx)
+        root.setBackgroundColor(Color.BLACK)
+        val iv = ImageView(ctx)
+        iv.setImageBitmap(b)
+        iv.scaleType = ImageView.ScaleType.FIT_CENTER
+        root.addView(iv, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.setOnClickListener { d.dismiss() }
+        d.setContentView(root)
+        d.show()
+    }
+
+    /** صوره بزوايا مدوّره من غير مكتبات. */
+    class RoundImg(ctx: Context) : View(ctx) {
+        var bmp: Bitmap? = null
+            set(v) {
+                field = v
+                invalidate()
+            }
+
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val path = Path()
+        private val rr = RectF()
+        private val m = Matrix()
+        private val radius = NativeStyle.dp(ctx, 14f)
+
+        override fun onDraw(canvas: Canvas) {
+            val b = bmp ?: return
+            if (width <= 0 || height <= 0 || b.width <= 0 || b.height <= 0) return
+            val sh = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            m.setScale(width.toFloat() / b.width, height.toFloat() / b.height)
+            sh.setLocalMatrix(m)
+            p.shader = sh
+            path.reset()
+            rr.set(0f, 0f, width.toFloat(), height.toFloat())
+            path.addRoundRect(rr, radius, radius, Path.Direction.CW)
+            canvas.drawPath(path, p)
+        }
+    }
+}
