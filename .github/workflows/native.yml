@@ -58,35 +58,33 @@ jobs:
             <path android:fillColor="#FFFFFF" android:pathData="M30,34h48a6,6 0 0 1 6,6v24a6,6 0 0 1 -6,6h-24l-12,10v-10h-12a6,6 0 0 1 -6,-6v-24a6,6 0 0 1 6,-6z" />
           </vector>
           XML
-          mkdir -p native/src/main/res/mipmap native/src/main/res/mipmap-anydpi-v26
-          cat > native/src/main/res/drawable/ic_bubble.xml <<'XML'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#FFFFFF" android:pathData="M34,34h40a10,10 0 0 1 10,10v22a10,10 0 0 1 -10,10h-18l-12,10v-10h-10a10,10 0 0 1 -10,-10v-22a10,10 0 0 1 10,-10z" />
-            <path android:fillColor="#2563EB" android:pathData="M46,51m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
-            <path android:fillColor="#2563EB" android:pathData="M58,51m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
-            <path android:fillColor="#2563EB" android:pathData="M70,51m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
-          </vector>
-          XML
-          cat > native/src/main/res/mipmap/ic_launcher.xml <<'XML'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#2563EB" android:pathData="M22,0h64a22,22 0 0 1 22,22v64a22,22 0 0 1 -22,22h-64a22,22 0 0 1 -22,-22v-64a22,22 0 0 1 22,-22z" />
-            <path android:fillColor="#FFFFFF" android:pathData="M34,32h40a10,10 0 0 1 10,10v22a10,10 0 0 1 -10,10h-18l-12,10v-10h-10a10,10 0 0 1 -10,-10v-22a10,10 0 0 1 10,-10z" />
-            <path android:fillColor="#2563EB" android:pathData="M46,49m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
-            <path android:fillColor="#2563EB" android:pathData="M58,49m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
-            <path android:fillColor="#2563EB" android:pathData="M70,49m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" />
-          </vector>
-          XML
-          cat > native/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/ic_launcher_background" />
-            <foreground android:drawable="@drawable/ic_bubble" />
-          </adaptive-icon>
-          XML
-          cat > native/src/main/res/values/colors.xml <<'XML'
-          <resources>
-            <color name="ic_launcher_background">#2563EB</color>
-          </resources>
-          XML
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+          src = Image.open('app/src/main/res/drawable/icon_a1.webp').convert('RGBA')
+          dens = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+          for name, scale in dens.items():
+              d = 'native/src/main/res/mipmap-' + name
+              os.makedirs(d, exist_ok=True)
+              size = int(48 * scale)
+              src.resize((size, size), Image.LANCZOS).save(d + '/ic_launcher.png')
+              fg = int(108 * scale)
+              art = int(fg * 0.66)
+              canvas = Image.new('RGBA', (fg, fg), (0, 0, 0, 0))
+              a = src.resize((art, art), Image.LANCZOS)
+              canvas.paste(a, ((fg - art) // 2, (fg - art) // 2), a)
+              canvas.save(d + '/ic_launcher_foreground.png')
+          os.makedirs('native/src/main/res/mipmap-anydpi-v26', exist_ok=True)
+          src.resize((512, 512), Image.LANCZOS).save('native/src/main/res/drawable/app_icon.png')
+          open('native/src/main/res/mipmap-anydpi-v26/ic_launcher.xml', 'w').write(
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
+              '<background android:drawable="@color/ic_launcher_background" />'
+              '<foreground android:drawable="@mipmap/ic_launcher_foreground" /></adaptive-icon>')
+          open('native/src/main/res/values/colors.xml', 'w').write(
+              '<resources><color name="ic_launcher_background">#0B0705</color></resources>')
+          print('icons done')
+          PY
           python3 - <<'PY'
           import json
           d=json.load(open('google-services.json'))
