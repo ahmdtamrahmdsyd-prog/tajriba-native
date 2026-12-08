@@ -229,6 +229,32 @@ object Store {
             .addOnFailureListener { e -> onDone(e.message ?: "مش قادر أبعت") }
     }
 
+    /** إرسال صوره/فيديو زي الويب بالحرف: type + mediaUrl، قايمتين، وإشعار. */
+    fun sendMedia(chatId: String, me: String, peer: String, type: String, dataUrl: String, onDone: (String?) -> Unit) {
+        val rt = rtdb()
+        val now = System.currentTimeMillis()
+        val label = if (type == "video") "\uD83C\uDFAC فيديو" else "\uD83D\uDCF7 صورة"
+        val msg = hashMapOf<String, Any>(
+            "sender" to canon(me),
+            "type" to type,
+            "mediaUrl" to dataUrl,
+            "time" to isoNow(),
+            "seen" to false
+        )
+        rt.child("chat_messages").child(chatId).child("msgs").push().setValue(msg)
+            .addOnSuccessListener {
+                val a = canon(me)
+                val b = canon(peer)
+                for (pr in arrayOf(a to b, b to a)) {
+                    rt.child("chat_user_lists").child(pr.first).child(pr.second)
+                        .setValue(hashMapOf("peer" to pr.second, "lastMsg" to label, "time" to now))
+                }
+                notifyPeer(peer, label, chatId)
+                onDone(null)
+            }
+            .addOnFailureListener { e -> onDone(e.message ?: "مش قادر أبعت") }
+    }
+
     /** إشعار للطرف التاني عن طريق نفس الريلاي اللي الويب بيستخدمه. */
     fun notifyPeer(peer: String, text: String, chatId: String) {
         val user = auth.currentUser ?: return
@@ -282,6 +308,8 @@ object Store {
                                 "id" to c.key,
                                 "from" to (c.child("sender").getValue(String::class.java) ?: ""),
                                 "text" to (c.child("text").getValue(String::class.java) ?: ""),
+                                "type" to c.child("type").getValue(String::class.java),
+                                "mediaUrl" to c.child("mediaUrl").getValue(String::class.java),
                                 "ts" to timeOf(c.child("time").getValue()),
                                 "seen" to (c.child("seen").getValue(Boolean::class.java) ?: false)
                             )
@@ -511,3 +539,4 @@ object Store {
         return v
     }
 }
+
