@@ -183,7 +183,7 @@ class ChatRoomActivity : Activity() {
         val parent = hint.parent as? ViewGroup ?: return
         val idx = parent.indexOfChild(hint)
         val lp = hint.layoutParams
-        val ed = EditText(this)
+        val ed = ChatEditText(this)
         ed.typeface = NativeStyle.cairo(this, 600)
         ed.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
         ed.setTextColor(Color.WHITE)
@@ -725,4 +725,50 @@ class AdminActivity : Activity() {
 
 /** فك صورة الأفاتار (base64 من الريال تايم) إلى Bitmap. */
 
+class ChatEditText(ctx: android.content.Context) : EditText(ctx) {
 
+    private fun emojiStart(s: String, cur: Int): Int {
+        if (cur <= 0) return cur
+        var i = if (cur >= 2 && Character.isLowSurrogate(s[cur - 1])) cur - 2 else cur - 1
+        var guard = 0
+        while (i > 0 && guard < 16) {
+            guard++
+            val cp = Character.codePointBefore(s, i)
+            val joiner = cp == 0x200D || cp == 0xFE0F || cp == 0xFE0E || cp == 0x20E3 || cp in 0x1F3FB..0x1F3FF
+            if (joiner) {
+                i -= Character.charCount(cp)
+                if (cp == 0x200D && i > 0) i -= Character.charCount(Character.codePointBefore(s, i))
+                continue
+            }
+            if (cp in 0x1F1E6..0x1F1FF) { i -= Character.charCount(cp); continue }
+            break
+        }
+        return if (i < 0) 0 else i
+    }
+
+    private fun delOne(): Boolean {
+        val t = text ?: return false
+        val cur = selectionStart
+        if (cur <= 0) return false
+        val s = t.toString()
+        val st = emojiStart(s, cur)
+        t.delete(st, cur)
+        setSelection(st)
+        return true
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_DEL && delOne()) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onCreateInputConnection(outAttrs: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection? {
+        val ic = super.onCreateInputConnection(outAttrs) ?: return null
+        return object : android.view.inputmethod.InputConnectionWrapper(ic, false) {
+            override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+                if (beforeLength == 1 && afterLength == 0 && delOne()) return true
+                return super.deleteSurroundingText(beforeLength, afterLength)
+            }
+        }
+    }
+}
