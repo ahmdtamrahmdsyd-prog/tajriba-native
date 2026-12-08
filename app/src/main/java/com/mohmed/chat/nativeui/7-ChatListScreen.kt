@@ -102,7 +102,7 @@ object ChatListScreen {
         val hdr = LinearLayout(ctx)
         hdr.orientation = LinearLayout.HORIZONTAL
         hdr.gravity = Gravity.CENTER_VERTICAL
-        hdr.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 14f), s.dpi(ctx, 16f), s.dpi(ctx, 14f))
+        hdr.setPadding(s.dpi(ctx, 16f), s.dpi(ctx, 9f), s.dpi(ctx, 16f), s.dpi(ctx, 9f))
         hdr.background = NativeStyle.Box(
             ctx, 0f, fillSolid = HDR_BG, strokeColor = HDR_LINE, strokeWidthPx = s.dp(ctx, 1f)
         )
@@ -120,7 +120,7 @@ object ChatListScreen {
             @Deprecated("Deprecated in Java")
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 75f)))
+        col.addView(hdr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 64f)))
 
         // أفاتار حسابي 46×46 — box-shadow:0 8px 20px rgba(37,99,235,.35) + border:1px rgba(147,197,253,.35)
         val avFrame = FrameLayout(ctx)
@@ -358,8 +358,8 @@ object ChatListScreen {
         box.gravity = Gravity.CENTER_VERTICAL
         box.setPadding(s.dpi(ctx, 14f), 0, s.dpi(ctx, 14f), 0)
         box.background = NativeStyle.Box(ctx, s.dp(ctx, 18f), fillSolid = SEARCH_BG, strokeColor = SEARCH_LINE)
+        // الشكل المطلوب: خانة بحث واحده بعرض الشاشه والمكبّر جوّاها، مفيش زرار مربع جنبها
         val boxLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 48f), 1f)
-        boxLp.marginEnd = s.dpi(ctx, 9f)
         searchWrap.addView(box, boxLp)
 
         val mag = s.iconView(ctx, "\uF002", 12f, SEARCH_HINT)
@@ -370,12 +370,7 @@ object ChatListScreen {
         hintLp.marginStart = s.dpi(ctx, 10f)
         box.addView(hint, hintLp)
 
-        val searchBtn = s.iconView(ctx, "\uF002", 13f, 0xFFFFFFFF.toInt())
-        searchBtn.background = NativeStyle.DiagGradient(
-            intArrayOf(0xFFA78BFA.toInt(), 0xFF8B5CF6.toInt()), s.dp(ctx, 16f),
-            glowColor = 0x598B5CF6, glowDy = s.dp(ctx, 8f), glowBlur = s.dp(ctx, 20f), glowSpread = 0f
-        )
-        searchWrap.addView(searchBtn, LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f)))
+        // زرار البحث المربع اتشال: الخانه نفسها بتفتح البحث
 
         // ===== القايمة =====
         val list = LinearLayout(ctx)
@@ -440,8 +435,8 @@ object ChatListScreen {
         )
         val fabLp = FrameLayout.LayoutParams(s.dpi(ctx, 56f), s.dpi(ctx, 56f))
         fabLp.gravity = Gravity.BOTTOM or Gravity.LEFT
-        fabLp.leftMargin = s.dpi(ctx, 24f)
-        fabLp.bottomMargin = s.dpi(ctx, 24f)
+        fabLp.leftMargin = s.dpi(ctx, 16f)
+        fabLp.bottomMargin = s.dpi(ctx, 16f)
         fab.setOnClickListener { h.onNewChat() }
         root.addView(fab, fabLp)
 
