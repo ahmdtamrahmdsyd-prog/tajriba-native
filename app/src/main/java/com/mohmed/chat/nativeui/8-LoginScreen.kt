@@ -76,6 +76,12 @@ object LoginScreen {
         if (logo != null) {
             val iv = RoundLogoView(ctx, logo, s.dp(ctx, 28f))
             logoBox.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        } else {
+            // مفيش لوجو من السيرفر: أيقونة التطبيق نفسها اللي متثبت بيها، مش حرف ولا بلاسهولدر
+            val iv = android.widget.ImageView(ctx)
+            iv.setImageResource(R.drawable.app_icon)
+            iv.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            logoBox.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         val logoLp = LinearLayout.LayoutParams(s.dpi(ctx, 96f), s.dpi(ctx, 96f))
         logoLp.gravity = Gravity.CENTER_HORIZONTAL
