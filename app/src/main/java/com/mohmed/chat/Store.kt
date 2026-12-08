@@ -229,7 +229,7 @@ object Store {
                 notifyPeer(peer, text, chatId)
                 onDone(null)
             }
-            .addOnFailureListener { e -> onDone(e.message ?: "مش قادر أبعت") }
+            .addOnFailureListener { e -> onDone("مش قادر أبعت الرسالة، جرّب تاني") }
     }
 
     /** إرسال صوره/فيديو زي الويب بالحرف: type + mediaUrl، قايمتين، وإشعار. */
@@ -379,7 +379,7 @@ object Store {
                         publish()
                     }
                     override fun onCancelled(e: com.google.firebase.database.DatabaseError) {
-                        onError("قراءة chat_user_lists/" + canon(me) + " مرفوضة: " + (e.message ?: "") + " (code " + e.code + ")")
+                        onError("مش قادرين نقرا محادثاتك دلوقتي. اتأكد من الاتصال وجرّب تاني.")
                     }
                 })
         }
