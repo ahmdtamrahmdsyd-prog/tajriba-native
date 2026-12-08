@@ -189,6 +189,7 @@ class NativeLoginActivity : Activity() {
 /** قايمة المحادثات النيتف على بيانات فايربيز. */
 class ChatListActivity : Activity() {
     private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
+    private var meAvatar: android.graphics.Bitmap? = null
 
 
     private lateinit var content: FrameLayout
@@ -233,21 +234,22 @@ class ChatListActivity : Activity() {
     private val peerTried = HashSet<String>()
 
     /** الصورة والتوثيق من نفس المكان اللي الويب بيقرأ منه: chat_users/@username */
-    private fun loadPeer(uname: String) {
+    private fun loadPeer(uname: String, exactName: String = "") {
         if (peerTried.contains(uname)) return
         peerTried.add(uname)
-        com.google.firebase.database.FirebaseDatabase
-            .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-            .getReference("chat_users").child(Store.canon(uname))
-            .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
-                override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
-                    val av = s.child("avatar").getValue(String::class.java)
-                    val ver = s.child("verified").getValue(Boolean::class.java) ?: false
-                    peerInfo[uname] = Pair(decodeAvatar(av), ver)
-                    if (alive) render()
-                }
-                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
-            })
+        val name = if (exactName.isNotBlank()) exactName else Store.canon(uname)
+        Store.readChatUser(name) { av, ver ->
+            peerInfo[uname] = Pair(decodeAvatar(av), ver)
+            if (alive) render()
+        }
+    }
+
+    /** صورتي أنا من نفس مكان الويب: chat_users/<@name>/avatar */
+    private fun loadMeAvatar(uname: String) {
+        Store.readChatUser(Store.canon(uname)) { av, _ ->
+            val b = decodeAvatar(av)
+            if (b != null) { meAvatar = b; if (alive) render() }
+        }
     }
 
     private fun decodeAvatar(raw: String?): android.graphics.Bitmap? {
@@ -285,6 +287,7 @@ class ChatListActivity : Activity() {
                 return@resolveUsername
             }
             Store.presence(uname, true)
+            loadMeAvatar(uname)
             listenIncomingCalls(uname)
             Store.listenChats(uname,
                 { list -> chats = list; if (alive) render() },
@@ -339,7 +342,7 @@ class ChatListActivity : Activity() {
         if (!alive) return
         content.removeAllViews()
         val rows = chats.map { c ->
-            loadPeer(c.peerUid)
+            loadPeer(c.peerUid, c.peerName)
             val info = peerInfo[c.peerUid]
             ChatListScreen.Row(
                 name = c.peerName.ifBlank { "@" + c.peerUid.take(6) },
@@ -355,6 +358,7 @@ class ChatListActivity : Activity() {
         val m = ChatListScreen.Model(
             meName = me?.name?.ifBlank { me?.username ?: "" } ?: "",
             meInitial = (me?.name?.firstOrNull() ?: 'U').toString(),
+            meAvatar = meAvatar,
             status = "متصل الآن",
             rows = rows,
             emptyText = if (listError.isNotBlank()) listError else if (chats.isEmpty()) "مفيش محادثات في chat_user_lists/" + Store.canon(Store.meName) else ""
@@ -389,3 +393,4 @@ class ChatListActivity : Activity() {
 }
 
 /** غرفة المحادثة النيتف: رسائل حقيقية وإرسال. */
+
