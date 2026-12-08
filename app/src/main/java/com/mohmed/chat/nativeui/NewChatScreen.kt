@@ -28,7 +28,7 @@ object NewChatScreen {
     const val FIELD_BG = 0xFF0F172A.toInt()
     const val FIELD_STROKE = 0xFF1E293B.toInt()
     const val BRAND_TOP = 0xFF6366F1.toInt()
-    const val BRAND_BOT = 0xFF8B5CF6.toInt()
+    const val BRAND_BOT = 0xFFA78BFA.toInt()
 
     const val ICON_XMARK = "\uF00D"
     const val ICON_AT = "\uF1FA"
@@ -88,7 +88,7 @@ object NewChatScreen {
         val field = FrameLayout(ctx)
         field.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 18f),
             fillSolid = FIELD_BG,
-            strokeColor = if (m.query.isEmpty()) FIELD_STROKE else 0x998B5CF6.toInt(),
+            strokeColor = if (m.query.isEmpty()) FIELD_STROKE else 0x99A78BFA.toInt(),
             strokeWidthPx = NativeStyle.dp(ctx, 1f))
 
         if (m.query.isEmpty()) {
@@ -104,7 +104,7 @@ object NewChatScreen {
             field.addView(q, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             // الـ@ ثابته جوّه الحقل، المستخدم بيكتب الاسم بس
-            val at = NativeStyle.text(ctx, "@", 13f, 0xFF8B5CF6.toInt(), 900)
+            val at = NativeStyle.text(ctx, "@", 13f, 0xFFA78BFA.toInt(), 900)
             at.gravity = Gravity.CENTER
             field.addView(at, box(ctx, 20f, 22f, 252f, 14f, at))
         }
@@ -114,7 +114,7 @@ object NewChatScreen {
         val btn = FrameLayout(ctx)
         btn.background = NativeStyle.Box(ctx, NativeStyle.dp(ctx, 18f),
             fillTop = BRAND_TOP, fillBottom = BRAND_BOT,
-            glowColor = 0x808B5CF6.toInt(), glowDy = NativeStyle.dp(ctx, 12f),
+            glowColor = 0x80A78BFA.toInt(), glowDy = NativeStyle.dp(ctx, 12f),
             glowBlur = NativeStyle.dp(ctx, 26f), glowSpread = 0f)
         val label = NativeStyle.text(ctx, m.actionLabel, 12.5f, WHITE, 900)
         btn.addView(label, FrameLayout.LayoutParams(
