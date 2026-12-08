@@ -341,7 +341,7 @@ class CallActivity : Activity() {
         av.setTextColor(android.graphics.Color.WHITE)
         av.gravity = android.view.Gravity.CENTER
         av.background = com.mohmed.chat.nativeui.NativeStyle.DiagGradient(
-            intArrayOf(0xFF8B5CF6.toInt(), 0xFF6D28D9.toInt()),
+            intArrayOf(0xFFA78BFA.toInt(), 0xFF7C3AED.toInt()),
             com.mohmed.chat.nativeui.NativeStyle.dp(this, 32f))
         root.addView(av, android.widget.LinearLayout.LayoutParams(
             com.mohmed.chat.nativeui.NativeStyle.dpi(this, 112f),
