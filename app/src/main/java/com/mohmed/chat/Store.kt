@@ -325,6 +325,51 @@ object Store {
     }
 
     /** اسم المستخدم بتاع الحساب المسجّل. لو users/<uid>.username فاضي بندوّر في usernames. */
+    /** نفس saveProfile بتاع الويب: كلمه مرور جديده + تغيير اسم المستخدم مع نقل بياناته. */
+    fun saveProfile(oldUser: String, rawUser: String, newPass: String, onDone: (String?) -> Unit) {
+        val u = auth.currentUser ?: run { onDone("مش مسجّل دخول"); return }
+        val oldKey = normalize(oldUser)
+        val newKey = normalize(rawUser)
+        if (newKey.length < 3) { onDone("الاسم قصير، ٣ حروف على الأقل"); return }
+        if (!newKey.matches(Regex("[a-z0-9._]{3,20}"))) { onDone("الاسم يبقى حروف إنجليزي صغيرة أو أرقام أو . أو _ (من ٣ لـ ٢٠)"); return }
+        if (newPass.isNotBlank() && newPass.length < 6) { onDone("كلمة المرور ٦ حروف على الأقل"); return }
+
+        val finish = { msg: String? -> onDone(msg) }
+
+        if (newPass.isNotBlank()) {
+            u.updatePassword(newPass).addOnFailureListener { e -> finish(arabicError(e)) }
+        }
+        if (newKey == oldKey) { finish(null); return }
+
+        db.collection("usernames").document(newKey).get()
+            .addOnSuccessListener { check ->
+                if (check.exists()) { finish("اسم المستخدم مستخدم مسبقاً"); return@addOnSuccessListener }
+                rtdb().child("chat_users").child(canon(oldKey)).get()
+                    .addOnSuccessListener { old ->
+                        val avatar = old.child("avatar").getValue(String::class.java) ?: ""
+                        val verified = old.child("verified").getValue(Boolean::class.java) ?: false
+                        val row = HashMap<String, Any>()
+                        row["uid"] = u.uid
+                        row["email"] = u.email ?: ""
+                        row["createdAt"] = System.currentTimeMillis()
+                        db.collection("usernames").document(newKey).set(row)
+                            .addOnSuccessListener {
+                                db.collection("usernames").document(oldKey).delete()
+                                val node = HashMap<String, Any>()
+                                node["avatar"] = avatar
+                                node["verified"] = verified
+                                node["online"] = true
+                                rtdb().child("chat_users").child(canon(newKey)).setValue(node)
+                                rtdb().child("chat_users").child(canon(oldKey)).removeValue()
+                                finish(null)
+                            }
+                            .addOnFailureListener { e -> finish(arabicError(e)) }
+                    }
+                    .addOnFailureListener { e -> finish(arabicError(e)) }
+            }
+            .addOnFailureListener { e -> finish(arabicError(e)) }
+    }
+
     fun resolveUsername(onResult: (String) -> Unit) {
         val u = auth.currentUser ?: run { onResult(""); return }
         db.collection("users").document(u.uid).get()
