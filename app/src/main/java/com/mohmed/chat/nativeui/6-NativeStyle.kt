@@ -42,8 +42,8 @@ object NativeStyle {
     const val FIELD_TEXT = 0xFFFFFFFF.toInt()
     const val FIELD_HINT = 0xFF5B6779.toInt()
     const val FIELD_ICON = 0xFF64748B.toInt()
-    const val PURPLE = 0xFF8B5CF6.toInt()
-    const val PURPLE_D = 0xFF6D28D9.toInt()
+    const val PURPLE = 0xFFA78BFA.toInt()
+    const val PURPLE_D = 0xFF7C3AED.toInt()
     const val PURPLE_DD = 0xFF5B21B6.toInt()
 
     fun dp(ctx: Context, v: Float): Float =
@@ -152,7 +152,7 @@ object NativeStyle {
             // 1100x700 at 50% -12%
             g1.shader = RadialGradient(
                 0f, 0f, 1f,
-                intArrayOf(0x337C3AED, 0x007C3AED),
+                intArrayOf(0x338B5CF6, 0x008B5CF6),
                 floatArrayOf(0f, 0.62f),
                 Shader.TileMode.CLAMP
             )
