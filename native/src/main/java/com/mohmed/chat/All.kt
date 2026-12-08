@@ -6,7 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -20,6 +22,9 @@ import com.mohmed.chat.nativeui.ChatListScreen
 import com.mohmed.chat.nativeui.ChatScreen
 import com.mohmed.chat.nativeui.LoginScreen
 import com.mohmed.chat.nativeui.NativeStyle
+import com.mohmed.chat.nativeui.NewChatScreen
+import com.mohmed.chat.nativeui.ProfileScreen
+import com.mohmed.chat.nativeui.ThemeScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,6 +39,9 @@ fun allViews(v: View, out: MutableList<View> = ArrayList()): MutableList<View> {
 /** أول عنصر نصّي بنفس النص. */
 fun View.findText(text: String): TextView? =
     allViews(this).filterIsInstance<TextView>().firstOrNull { it.text?.toString() == text }
+
+fun clockTime(ts: Long): String =
+    if (ts <= 0L) "" else SimpleDateFormat("HH:mm", Locale.US).format(Date(ts))
 
 /** أول شاشة: الدخول النيتف على نفس فايربيز. */
 class NativeLoginActivity : Activity() {
@@ -57,9 +65,7 @@ class NativeLoginActivity : Activity() {
     }
 
     private fun show() {
-        val texts = if (registerMode)
-            LoginScreen.Texts(submit = "إنشاء الحساب")
-        else LoginScreen.Texts()
+        val texts = if (registerMode) LoginScreen.Texts(submit = "إنشاء الحساب") else LoginScreen.Texts()
         val root = LoginScreen.build(this, logo(), texts)
         setContentView(root)
 
@@ -117,6 +123,8 @@ class ChatListActivity : Activity() {
 
     override fun onDestroy() { alive = false; super.onDestroy() }
 
+    override fun onResume() { super.onResume(); render() }
+
     private fun render() {
         if (!alive) return
         content.removeAllViews()
@@ -124,7 +132,7 @@ class ChatListActivity : Activity() {
             ChatListScreen.Row(
                 name = c.peerName.ifBlank { "@" + c.peerUid.take(6) },
                 last = c.lastText,
-                time = clock(c.lastTs),
+                time = clockTime(c.lastTs),
                 unread = 0,
                 online = false,
                 avatar = null
@@ -146,15 +154,11 @@ class ChatListActivity : Activity() {
                         putExtra("peer_name", c.peerName)
                     })
                 }
-            }
+            },
+            onNewChat = { startActivity(Intent(this, NewChatActivity::class.java)) },
+            onSearch = { startActivity(Intent(this, NewChatActivity::class.java)) },
+            onProfile = { startActivity(Intent(this, ProfileActivity::class.java)) }
         )))
-    }
-
-    private fun clock(ts: Long): String {
-        if (ts <= 0L) return ""
-        val sameDay = System.currentTimeMillis() - ts < 24 * 60 * 60 * 1000L
-        val f = if (sameDay) SimpleDateFormat("HH:mm", Locale.US) else SimpleDateFormat("dd/MM", Locale.US)
-        return f.format(Date(ts))
     }
 }
 
@@ -180,9 +184,6 @@ class ChatRoomActivity : Activity() {
 
     override fun onDestroy() { alive = false; super.onDestroy() }
 
-    private fun clock(ts: Long): String =
-        if (ts <= 0L) "" else SimpleDateFormat("HH:mm", Locale.US).format(Date(ts))
-
     private fun render() {
         if (!alive) return
         content.removeAllViews()
@@ -190,7 +191,7 @@ class ChatRoomActivity : Activity() {
         val list = msgs.mapNotNull { m ->
             val text = m["text"] as? String ?: return@mapNotNull null
             if (text.isBlank()) return@mapNotNull null
-            ChatScreen.Msg(text = text, time = clock((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == myUid)
+            ChatScreen.Msg(text = text, time = clockTime((m["ts"] as? Long) ?: 0L), me = (m["from"] as? String) == myUid)
         }
         val model = ChatScreen.Model(peerName = peerName, status = "متصل الآن", online = true, msgs = list)
         val root = ChatScreen.build(this, model)
@@ -226,6 +227,106 @@ class ChatRoomActivity : Activity() {
         ed.setText("")
         Store.send(chatId, Store.uid() ?: "", text) { err ->
             if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+        }
+    }
+}
+
+/** الملف الشخصي: بيانات الحساب الحقيقية، والخروج. */
+class ProfileActivity : Activity() {
+
+    private var me: UserRow? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val content = FrameLayout(this)
+        content.setBackgroundColor(0xFF030712.toInt())
+        setContentView(content)
+        Store.myProfile { row ->
+            me = row
+            content.removeAllViews()
+            val m = ProfileScreen.Model(
+                username = row?.username?.let { "@" + it } ?: "",
+                initial = (row?.name?.firstOrNull() ?: 'U').toString(),
+                appLockAvailable = false,
+                appLockOn = false
+            )
+            val root = ProfileScreen.build(this, m)
+            content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            root.findText(m.logoutLabel)?.setOnClickListener {
+                Store.signOut()
+                startActivity(Intent(this, NativeLoginActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                })
+                finish()
+            }
+        }
+    }
+}
+
+/** سمة الدردشة: الشاشة المعتمدة زي ما هي. */
+class ThemeActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = ThemeScreen.build(this, ThemeScreen.Model())
+        setContentView(root)
+        root.findText(ThemeScreen.Model().resetLabel)?.setOnClickListener { finish() }
+    }
+}
+
+/** محادثة جديدة: بحث حقيقي على اسم المستخدم، وبعدها بيفتح المحادثة. */
+class NewChatActivity : Activity() {
+
+    private var query = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        show()
+    }
+
+    private fun show() {
+        val m = NewChatScreen.Model(query = query)
+        val root = NewChatScreen.build(this, m)
+        setContentView(root)
+
+        val fields = allViews(root).filterIsInstance<EditText>()
+        val ed = fields.firstOrNull()
+        if (ed != null) {
+            ed.setText(query)
+            ed.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) { query = s?.toString().orEmpty() }
+            })
+            ed.imeOptions = EditorInfo.IME_ACTION_GO
+            ed.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_GO) { start(ed.text.toString()); true } else false
+            }
+        }
+        root.findText(m.actionLabel)?.setOnClickListener { start(ed?.text?.toString() ?: query) }
+    }
+
+    private fun start(raw: String) {
+        val name = raw.trim().removePrefix("@").trim()
+        if (name.isBlank()) {
+            Toast.makeText(this, "اكتب اسم المستخدم", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Store.searchUser(name) { user, err ->
+            if (user == null) {
+                Toast.makeText(this, err ?: "مفيش مستخدم بالاسم ده", Toast.LENGTH_LONG).show()
+                return@searchUser
+            }
+            Store.myProfile { me ->
+                if (me == null) return@myProfile
+                Store.ensureChat(me, user) { chatId ->
+                    startActivity(Intent(this, ChatRoomActivity::class.java).apply {
+                        putExtra("chat_id", chatId)
+                        putExtra("peer_uid", user.uid)
+                        putExtra("peer_name", user.name.ifBlank { user.username })
+                    })
+                    finish()
+                }
+            }
         }
     }
 }
