@@ -61,7 +61,8 @@ object ChatListScreen {
         val storyPeers: List<String> = emptyList(),
         val storyPeersPhoto: android.graphics.Bitmap? = null,
         val searchHint: String = "ابحث باسم المستخدم (مثال: user@)...",
-        val rows: List<Row> = emptyList()
+        val rows: List<Row> = emptyList(),
+        val emptyText: String = ""
     )
 
     /** أفعال الشاشه — الشاشه بترسم، واللى بيستخدمها هو اللى بيحدد يعمل إيه. */
@@ -333,6 +334,12 @@ object ChatListScreen {
                 true
             }
             list.addView(rv, lp)
+        }
+        if (m.rows.isEmpty() && m.emptyText.isNotBlank()) {
+            val et = s.text(ctx, m.emptyText, 11.5f, MUTED, 600)
+            et.gravity = Gravity.RIGHT
+            et.setPadding(0, s.dpi(ctx, 18f), 0, 0)
+            list.addView(et, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
         // ===== زرار + العائم =====
