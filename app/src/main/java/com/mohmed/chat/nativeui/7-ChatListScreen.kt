@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.mohmed.chat.R
+import com.mohmed.chat.Theme
 
 /**
  * شاشة قائمة المحادثات native — منقوله من الصفحه القديمه:
@@ -24,30 +25,30 @@ import com.mohmed.chat.R
  */
 object ChatListScreen {
 
-    const val BG = 0xFF030712.toInt()
-    const val HDR_BG = 0xEB030712.toInt()          // rgba(3,7,18,.92)
+    val BG: Int get() = Theme.color("bg", 0xFF030712.toInt())
+    val HDR_BG: Int get() = Theme.color("hdr_bg", 0xEB030712.toInt())
     const val HDR_LINE = 0x0FFFFFFF.toInt()        // rgba(255,255,255,.06)
-    const val GREEN = 0xFF34D399.toInt()
+    val GREEN: Int get() = Theme.color("green", 0xFF34D399.toInt())
     const val GREEN_DOT = 0xFF10B981.toInt()
     const val HEAD_BTN_BG = 0xE60F172A.toInt()     // rgba(15,23,42,.9)
     const val HEAD_BTN_LINE = 0x12FFFFFF.toInt()   // rgba(255,255,255,.07)
-    const val HEAD_BTN_ICON = 0xFFC4B5FD.toInt()
+    val HEAD_BTN_ICON: Int get() = Theme.color("head_btn_icon", 0xFFC4B5FD.toInt())
     const val STORIES_BG = 0x66020617.toInt()      // slate-950/40
     const val STORIES_LINE = 0x801E293B.toInt()    // slate-800/50
-    const val STORY_RING = 0xFF8B5CF6.toInt()
-    const val STORY_BG = 0xFF0F172A.toInt()
-    const val PEER_RING = 0xFFEC4899.toInt()   // border-pink-500
+    val STORY_RING: Int get() = Theme.color("story_ring", 0xFF8B5CF6.toInt())
+    val STORY_BG: Int get() = Theme.color("story_bg", 0xFF0F172A.toInt())
+    val PEER_RING: Int get() = Theme.color("peer_ring", 0xFFEC4899.toInt())
     const val STORY_LABEL = 0xFFCBD5E1.toInt()
     const val SEARCH_BG = 0xD90F172A.toInt()       // rgba(15,23,42,.85)
     const val SEARCH_LINE = 0x12FFFFFF.toInt()
     const val SEARCH_HINT = 0xFF64748B.toInt()
-    const val ROW_TOP = 0xFA111827.toInt()         // rgba(17,24,39,.98)
-    const val ROW_BOTTOM = 0xFA0F172A.toInt()      // rgba(15,23,42,.98)
-    const val ROW_LINE = 0x14FFFFFF.toInt()        // rgba(255,255,255,.08)
-    const val ROW_AV_LINE = 0x4DA78BFA.toInt()     // brand purple border
-    const val MUTED = 0xFF94A3B8.toInt()
-    const val TIME = 0xFF64748B.toInt()
-    const val RED = 0xFFEF4444.toInt()
+    val ROW_TOP: Int get() = Theme.color("row_top", 0xFA111827.toInt())
+    val ROW_BOTTOM: Int get() = Theme.color("row_bottom", 0xFA0F172A.toInt())
+    val ROW_LINE: Int get() = Theme.color("row_line", 0x14FFFFFF.toInt())
+    val ROW_AV_LINE: Int get() = Theme.color("row_avatar_line", 0x4DA78BFA.toInt())
+    val MUTED: Int get() = Theme.color("muted", 0xFF94A3B8.toInt())
+    val TIME: Int get() = Theme.color("time", 0xFF64748B.toInt())
+    val RED: Int get() = Theme.color("red", 0xFFEF4444.toInt())
 
     data class Row(
         val name: String,
