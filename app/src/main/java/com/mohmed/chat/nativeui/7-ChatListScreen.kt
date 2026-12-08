@@ -469,14 +469,14 @@ object ChatListScreen {
             ini.gravity = Gravity.CENTER
             av.addView(ini, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 48f), s.dpi(ctx, 48f))
+        val avLp2 = LinearLayout.LayoutParams(s.dpi(ctx, 52f), s.dpi(ctx, 52f))
         avLp2.marginEnd = s.dpi(ctx, 14f)
 
         val texts = LinearLayout(ctx)
         texts.orientation = LinearLayout.VERTICAL
         // الصفحه: عامود النص قاعد على أرضية الكارت (مقيس من الاسكرين شوت)
         texts.gravity = Gravity.BOTTOM
-        val textsLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 48f), 1f)
+        val textsLp = LinearLayout.LayoutParams(0, s.dpi(ctx, 52f), 1f)
         textsLp.marginEnd = s.dpi(ctx, 12f)
 
         // DOM: [.pres-dot, h4.chat-name] بفاصل gap-1، والدوت عليه margin-right:6px
@@ -488,9 +488,9 @@ object ChatListScreen {
         val pdotLp = LinearLayout.LayoutParams(s.dpi(ctx, 7f), s.dpi(ctx, 7f))
         pdotLp.rightMargin = s.dpi(ctx, 6f)
         nameRow.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val nm = s.text(ctx, r.name, 13f, 0xFFFFFFFF.toInt(), 900)
+        val nm = s.text(ctx, r.name, 16f, 0xFFFFFFFF.toInt(), 900)
         nm.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val nmLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 18f))
+        val nmLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dpi(ctx, 22f))
         nmLp.marginEnd = s.dpi(ctx, 4f)
         nameRow.addView(nm, nmLp)
         if (r.verified) {
@@ -499,11 +499,13 @@ object ChatListScreen {
             nameRow.addView(vb, LinearLayout.LayoutParams(s.dpi(ctx, 14f), s.dpi(ctx, 14f)))
         }
         nameRow.addView(pdot, pdotLp)
-        texts.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 18f)))
+        texts.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 22f)))
 
-        val last = s.text(ctx, r.last, 11.5f, MUTED, 500)
+        val last = s.text(ctx, r.last, 14f, MUTED, 500)
+        last.isSingleLine = true
+        last.ellipsize = android.text.TextUtils.TruncateAt.END
         last.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
-        val lastLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 17f))
+        val lastLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dpi(ctx, 20f))
         lastLp.topMargin = s.dpi(ctx, 4f)
         texts.addView(last, lastLp)
 
@@ -518,7 +520,7 @@ object ChatListScreen {
             card.addView(b, bLp)
         }
         if (r.time.isNotEmpty()) {
-            val t = s.text(ctx, r.time, 9f, TIME, 700)
+            val t = s.text(ctx, r.time, 12f, TIME, 700)
             val tLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             tLp.marginStart = s.dpi(ctx, 12f)
             card.addView(t, tLp)
