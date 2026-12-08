@@ -33,9 +33,6 @@ jobs:
           D=native/src/main/java/com/mohmed/chat/nativeui
           mkdir -p "$D" native/src/main/res/font native/src/main/res/drawable native/src/main/res/values
           cp $S/Store.kt native/src/main/java/com/mohmed/chat/Store.kt
-          sed -i 's/IconSwitch.current(ctx)/1/' native/src/main/java/com/mohmed/chat/Store.kt
-          python3 -c "p='native/src/main/java/com/mohmed/chat/Store.kt';import io;s=io.open(p,encoding='utf-8').read();s=''.join(l for l in s.splitlines(True) if chr(0x645)+chr(0x62d)+chr(0x62c)+chr(0x648)+chr(0x632) not in l);io.open(p,'w',encoding='utf-8').write(s)"
-          sed -i 's|if (snap.exists()) {|if (snap.exists() \&\& false) {|' native/src/main/java/com/mohmed/chat/Store.kt
           cp $S/nativeui/6-NativeStyle.kt "$D/NativeStyle.kt"
           cp $S/nativeui/7-ChatListScreen.kt "$D/ChatListScreen.kt"
           cp $S/nativeui/8-LoginScreen.kt "$D/LoginScreen.kt"
@@ -46,7 +43,6 @@ jobs:
           cp $S/nativeui/13-StoryViewerV2.kt "$D/StoryViewerV2.kt"
           cp $S/nativeui/CallsScreen.kt $S/nativeui/NewChatScreen.kt $S/nativeui/MediaConfirmScreen.kt "$D/"
           cp app/src/main/res/drawable/pat_*.xml native/src/main/res/drawable/
-          sed -i 's|<activity android:name=".NewChatActivity"|<activity android:name=".AdminActivity" android:exported="false" />\n        <activity android:name=".NewChatActivity"|' native/src/main/AndroidManifest.xml
           cat > native/src/main/res/values/styles.xml <<'XML'
           <resources>
             <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
