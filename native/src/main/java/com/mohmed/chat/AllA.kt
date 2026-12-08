@@ -190,6 +190,7 @@ class NativeLoginActivity : Activity() {
 class ChatListActivity : Activity() {
     private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
     private var meAvatar: android.graphics.Bitmap? = null
+    private var storyPeers: List<String> = emptyList()
 
 
     private lateinit var content: FrameLayout
@@ -292,6 +293,7 @@ class ChatListActivity : Activity() {
             Store.listenChats(uname,
                 { list -> chats = list; if (alive) render() },
                 { err -> listError = err; if (alive) render() })
+            StoryLive.peers(uname) { list -> storyPeers = list; if (alive) render() }
         }
     }
 
@@ -315,7 +317,8 @@ class ChatListActivity : Activity() {
                         startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_STORY)
                     }
                 } else {
-                    startActivity(Intent(this@ChatListActivity, StoryViewerActivity::class.java).putExtra("data_url", url))
+                    startActivity(Intent(this@ChatListActivity, StoryViewerActivity::class.java)
+                        .putExtra("peer", Store.meName).putExtra("data_url", url))
                 }
             }
             override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
@@ -361,6 +364,7 @@ class ChatListActivity : Activity() {
             meAvatar = meAvatar,
             status = "متصل الآن",
             rows = rows,
+            storyPeers = storyPeers,
             emptyText = if (listError.isNotBlank()) listError else if (chats.isEmpty()) "مفيش محادثات في chat_user_lists/" + Store.canon(Store.meName) else ""
         )
         content.addView(ChatListScreen.build(this, m, ChatListScreen.Handlers(
@@ -387,7 +391,10 @@ class ChatListActivity : Activity() {
             onNewChat = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
             onSearch = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
             onProfile = { if (Flags.on("profile")) startActivity(Intent(this, ProfileActivity::class.java)) },
-            onMyStory = { openStory() }
+            onMyStory = { openStory() },
+            onPeerStory = { p ->
+                startActivity(Intent(this, StoryViewerActivity::class.java).putExtra("peer", p))
+            }
         )))
     }
 }
