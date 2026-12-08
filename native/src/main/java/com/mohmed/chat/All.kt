@@ -51,6 +51,7 @@ class NativeLoginActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Auth.watch()
         if (Store.uid() != null) {
             startActivity(Intent(this, ChatListActivity::class.java))
             finish()
@@ -193,6 +194,7 @@ class ChatListActivity : Activity() {
         content = FrameLayout(this)
         content.setBackgroundColor(0xFF030712.toInt())
         setContentView(content)
+        Auth.watch()
         Notify.register(this)
         Flags.load(this) { if (alive) render() }
         Store.myProfile { row -> if (alive) { me = row; render() } }
@@ -334,7 +336,14 @@ class ProfileActivity : Activity() {
             )
             val root = ProfileScreen.build(this, m)
             content.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            root.findText(m.saveLabel)?.visibility = View.GONE
+            val isAdmin = Store.uid() == Auth.ADMIN_UID
+            val save = root.findText(m.saveLabel)
+            if (isAdmin) {
+                save?.text = "لوحة الأدمن"
+                save?.setOnClickListener { startActivity(Intent(this, AdminActivity::class.java)) }
+            } else {
+                save?.visibility = View.GONE
+            }
             root.findText(m.logoutLabel)?.setOnClickListener {
                 Store.signOut()
                 startActivity(Intent(this, NativeLoginActivity::class.java).apply {
@@ -411,5 +420,107 @@ class NewChatActivity : Activity() {
                 }
             }
         }
+    }
+}
+
+/** لوحة الأدمن: مفتاح واحد «تفعيل الحسابات» — التغيير بيوصل للتطبيق في نفس الثانية. */
+class AdminActivity : Activity() {
+
+    private var listener: com.google.firebase.firestore.ListenerRegistration? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val s = NativeStyle
+        val root = FrameLayout(this)
+        root.setBackgroundColor(0xFF030712.toInt())
+        setContentView(root)
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(s.dpi(this, 18f), s.dpi(this, 26f), s.dpi(this, 18f), s.dpi(this, 18f))
+        root.addView(col, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        val back = TextView(this)
+        back.text = "رجوع"
+        back.typeface = s.cairo(this, 700)
+        back.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12.5f)
+        back.setTextColor(0xFFA78BFA.toInt())
+        back.gravity = Gravity.CENTER_VERTICAL
+        back.setOnClickListener { finish() }
+        col.addView(back, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, s.dpi(this, 40f)
+        ))
+
+        val title = TextView(this)
+        title.text = "لوحة الأدمن"
+        title.typeface = s.cairo(this, 900)
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18f)
+        title.setTextColor(Color.WHITE)
+        val tLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        tLp.topMargin = s.dpi(this, 10f)
+        col.addView(title, tLp)
+
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.setPadding(s.dpi(this, 16f), s.dpi(this, 14f), s.dpi(this, 16f), s.dpi(this, 14f))
+        card.background = NativeStyle.Box(
+            this, s.dp(this, 16f), fillSolid = 0xE60F172A.toInt(),
+            strokeColor = 0x12FFFFFF, strokeWidthPx = s.dp(this, 1f)
+        )
+        val cLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        cLp.topMargin = s.dpi(this, 18f)
+        col.addView(card, cLp)
+
+        val label = TextView(this)
+        label.text = "تفعيل الحسابات"
+        label.typeface = s.cairo(this, 700)
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+        label.setTextColor(0xFFE9EEF7.toInt())
+        card.addView(label)
+
+        val hint = TextView(this)
+        hint.text = "لما تقفله: مفيش تسجيل جديد ومفيش دخول جديد. اللي جوّه حسابه بيفضل زي ما هو، وأنا (الأدمن) بدخل عادي."
+        hint.typeface = s.cairo(this, 600)
+        hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+        hint.setTextColor(0xFF94A3B8.toInt())
+        val hLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        hLp.topMargin = s.dpi(this, 6f)
+        card.addView(hint, hLp)
+
+        val sw = Switch(this)
+        sw.typeface = s.cairo(this, 700)
+        sw.setTextColor(0xFFE9EEF7.toInt())
+        sw.text = "مفتوح"
+        val sLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, s.dpi(this, 48f)
+        )
+        sLp.topMargin = s.dpi(this, 10f)
+        card.addView(sw, sLp)
+
+        val db = FirebaseFirestore.getInstance()
+        val ref = db.collection("app_config").document("accounts")
+        listener = ref.addSnapshotListener { snap, _ ->
+            val on = snap?.getBoolean("enabled") ?: true
+            sw.setOnCheckedChangeListener(null)
+            sw.isChecked = on
+            sw.text = if (on) "مفتوح" else "مقفول"
+            sw.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
+                sw.text = if (checked) "مفتوح" else "مقفول"
+                ref.set(hashMapOf("enabled" to checked, "updatedAt" to System.currentTimeMillis()))
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        listener?.remove()
+        super.onDestroy()
     }
 }
