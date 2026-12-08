@@ -17,7 +17,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.mohmed.chat.R
 import com.mohmed.chat.Layout
-import com.mohmed.chat.Layout
 import com.mohmed.chat.Theme
 
 /**
