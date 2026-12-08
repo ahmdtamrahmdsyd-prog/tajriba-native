@@ -292,6 +292,33 @@ object Store {
             .addOnFailureListener { e -> onDone(e.message ?: "مش قادر أبعت") }
     }
 
+    /** رساله صوتيه زي الويب بالحرف: type=audio + audioData + dur، قايمتين، وإشعار. */
+    fun sendAudio(chatId: String, me: String, peer: String, dataUrl: String, dur: Int, onDone: (String?) -> Unit) {
+        val rt = rtdb()
+        val now = System.currentTimeMillis()
+        val label = "\uD83C\uDFA4 رسالة صوتية (" + ChatMedia.fmtDur(dur) + ")"
+        val msg = hashMapOf<String, Any>(
+            "sender" to canon(me),
+            "type" to "audio",
+            "audioData" to dataUrl,
+            "dur" to dur,
+            "time" to isoNow(),
+            "seen" to false
+        )
+        rt.child("chat_messages").child(chatId).child("msgs").push().setValue(msg)
+            .addOnSuccessListener {
+                val a = canon(me)
+                val b = canon(peer)
+                for (pr in arrayOf(a to b, b to a)) {
+                    rt.child("chat_user_lists").child(pr.first).child(pr.second)
+                        .setValue(hashMapOf("peer" to pr.second, "lastMsg" to label, "time" to now))
+                }
+                notifyPeer(peer, label, chatId)
+                onDone(null)
+            }
+            .addOnFailureListener { e -> onDone("مش قادر أبعت الرساله الصوتيه، جرّب تاني") }
+    }
+
     /** إشعار للطرف التاني عن طريق نفس الريلاي اللي الويب بيستخدمه. */
     fun notifyPeer(peer: String, text: String, chatId: String) {
         val user = auth.currentUser ?: return
