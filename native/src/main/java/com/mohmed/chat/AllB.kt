@@ -111,7 +111,10 @@ class ChatRoomActivity : Activity() {
             startActivity(Intent(this, ThemeActivity::class.java))
         }
         root.findText(ChatScreen.ICON_PHONE)?.setOnClickListener {
-            Toast.makeText(this, "المكالمات لسه مش متاحة في النسخة دي", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, CallActivity::class.java).apply {
+                putExtra("peer_name", peerName)
+                putExtra("incoming", false)
+            })
         }
 
         val hint = root.findText(model.hint) ?: return
