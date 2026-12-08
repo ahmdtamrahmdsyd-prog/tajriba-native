@@ -1,6 +1,7 @@
 package com.mohmed.chat
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -8,7 +9,8 @@ import java.util.concurrent.Executors
 
 /**
  * مستند الشكل الثاني: النصوص والأماكن والمقاسات.
- * app_layout.json — مفاتيح مسطّحه بنقط زي {"version":1,"splash.name":"دردشة"}
+ * app_layout.json — مفاتيح متداخله زي {"version":1,"splash":{"name":"دردشة"}}
+ * (قاعدة البيانات بترفض النقط في اسم المفتاح، فالمسار "splash.name" معناه splash ثم name)
  * نفس قواعد الثيم: نسخه أعلى بس، كاش، وآخر نسخه شغاله لو النت واقع، والقيم الافتراضيه في الكود.
  */
 object Layout {
@@ -36,26 +38,34 @@ object Layout {
         }
     }
 
+    /** يمشي في المسار "splash.name" جوّه المستند */
+    private fun at(key: String): Any? {
+        var cur: Any? = doc ?: return null
+        for (part in key.split(".")) {
+            val o = cur as? JSONObject ?: return null
+            if (!o.has(part)) return null
+            cur = o.opt(part)
+        }
+        return cur
+    }
+
     fun text(key: String, fallback: String): String {
-        val v = doc?.optString(key, "") ?: ""
-        return if (v.isBlank()) fallback else v
+        val v = at(key)?.toString() ?: return fallback
+        return if (v.isBlank() || v == "null") fallback else v
     }
 
     fun num(key: String, fallback: Float): Float {
-        val d = doc ?: return fallback
-        if (!d.has(key)) return fallback
-        return d.optDouble(key, fallback.toDouble()).toFloat()
+        val v = at(key) as? Number ?: return fallback
+        return v.toFloat()
     }
 
     fun flag(key: String, fallback: Boolean): Boolean {
-        val d = doc ?: return fallback
-        if (!d.has(key)) return fallback
-        return d.optBoolean(key, fallback)
+        val v = at(key) as? Boolean ?: return fallback
+        return v
     }
 
     fun list(key: String, fallback: List<String>): List<String> {
-        val d = doc ?: return fallback
-        val arr = d.optJSONArray(key) ?: return fallback
+        val arr = at(key) as? JSONArray ?: return fallback
         val out = ArrayList<String>()
         for (i in 0 until arr.length()) {
             val s = arr.optString(i, "")
