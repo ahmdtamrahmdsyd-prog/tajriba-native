@@ -226,7 +226,7 @@ class ChatRoomActivity : Activity() {
             else startVoice()
         }
         // زرار الإيموجي بيفتح اللوحه زي الصفحه
-        root.findText(ChatScreen.ICON_SMILE)?.setOnClickListener { showEmoji(ed) }
+        root.findText(ChatScreen.ICON_SMILE)?.setOnClickListener { showEmojiPanel(ed) }
 
         parent.removeViewAt(idx)
         parent.addView(ed, idx, lp)
@@ -286,6 +286,105 @@ class ChatRoomActivity : Activity() {
         val w = resources.displayMetrics.widthPixels
         d.window?.setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT)
         d.show()
+    }
+
+    /** لوحة إيموجي فوق صندوق الكتابه: الشبكه ظاهره والكتابه وآخر رساله مش متغطيين. */
+    private var emojiPanel: View? = null
+
+    private fun firstScroll(v: View): android.widget.ScrollView? {
+        if (v is android.widget.ScrollView) return v
+        if (v is ViewGroup) {
+            for (i in 0 until v.childCount) {
+                val r = firstScroll(v.getChildAt(i))
+                if (r != null) return r
+            }
+        }
+        return null
+    }
+
+    private fun showEmojiPanel(ed: EditText) {
+        val open = emojiPanel
+        if (open != null) {
+            (open.parent as? ViewGroup)?.removeView(open)
+            emojiPanel = null
+            return
+        }
+        val input = ed.parent as? ViewGroup ?: return
+        val panel = LinearLayout(this)
+        panel.orientation = LinearLayout.VERTICAL
+        panel.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val bg = android.graphics.drawable.GradientDrawable()
+        val r = NativeStyle.dp(this, 18f)
+        bg.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        bg.setColor(0xFF0B1220.toInt())
+        bg.setStroke(NativeStyle.dpi(this, 1f), 0x1FFFFFFF)
+        panel.background = bg
+
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.setPadding(NativeStyle.dpi(this, 14f), 0, NativeStyle.dpi(this, 14f), 0)
+        val title = NativeStyle.text(this, "إيموجي", 12f, 0xFFFFFFFF.toInt(), 900)
+        head.addView(title, LinearLayout.LayoutParams(0, NativeStyle.dpi(this, 34f), 1f))
+        val close = NativeStyle.text(this, "إغلاق", 11f, 0xFF94A3B8.toInt(), 800)
+        close.gravity = Gravity.CENTER
+        close.setOnClickListener {
+            (panel.parent as? ViewGroup)?.removeView(panel)
+            emojiPanel = null
+        }
+        head.addView(close, LinearLayout.LayoutParams(NativeStyle.dpi(this, 70f), NativeStyle.dpi(this, 34f)))
+        panel.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val grid = LinearLayout(this)
+        grid.orientation = LinearLayout.VERTICAL
+        grid.setPadding(NativeStyle.dpi(this, 8f), 0, NativeStyle.dpi(this, 8f), NativeStyle.dpi(this, 8f))
+        val rowH = NativeStyle.dpi(this, 38f)
+        var row: LinearLayout? = null
+        EMOJIS.forEachIndexed { i, e ->
+            if (i % 8 == 0) {
+                val rl = LinearLayout(this)
+                rl.orientation = LinearLayout.HORIZONTAL
+                rl.layoutDirection = View.LAYOUT_DIRECTION_RTL
+                grid.addView(rl, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH))
+                row = rl
+            }
+            val b = TextView(this)
+            b.text = e
+            b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20f)
+            b.gravity = Gravity.CENTER
+            b.setOnClickListener {
+                val at = ed.selectionStart.coerceIn(0, ed.text?.length ?: 0)
+                ed.text.insert(at, e)
+                ed.setSelection(at + e.length)
+            }
+            row!!.addView(b, LinearLayout.LayoutParams(0, rowH, 1f))
+        }
+        val sv = android.widget.ScrollView(this)
+        sv.addView(grid)
+        panel.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        val wantH = NativeStyle.dpi(this, 252f)
+        content.post {
+            val a = IntArray(2)
+            val b = IntArray(2)
+            input.getLocationInWindow(a)
+            content.getLocationInWindow(b)
+            val rowTop = a[1] - b[1]
+            val avail = (rowTop - NativeStyle.dpi(this, 10f)).coerceAtLeast(NativeStyle.dpi(this, 140f))
+            val h = wantH.coerceAtMost(avail)
+            val top = (rowTop - h).coerceAtLeast(0)
+            val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h)
+            lp.topMargin = top
+            content.addView(panel, lp)
+            emojiPanel = panel
+            // آخر رساله تفضل فوق اللوحه: نزود مساحه تحت الرسايل بمقدار اللوحه وننزل لتحت
+            val list = firstScroll(content)
+            val inner = list?.getChildAt(0)
+            if (inner != null) {
+                inner.setPadding(inner.paddingLeft, inner.paddingTop, inner.paddingRight, h)
+                list.post { list.fullScroll(View.FOCUS_DOWN) }
+            }
+        }
     }
 
     private val EMOJIS = listOf(
