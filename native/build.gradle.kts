@@ -33,4 +33,5 @@ dependencies {
     implementation("com.google.firebase:firebase-database")
     implementation("com.google.firebase:firebase-messaging")
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("io.github.webrtc-sdk:android:125.6422.07")
 }
