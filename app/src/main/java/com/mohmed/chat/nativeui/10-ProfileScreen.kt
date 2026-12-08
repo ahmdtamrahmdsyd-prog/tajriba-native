@@ -112,7 +112,8 @@ object ProfileScreen {
         )
         card.clipChildren = false
         card.clipToPadding = false
-        root.addView(card, FrameLayout.LayoutParams(dp(ctx, CARD_W), dp(ctx, CARD_H), Gravity.CENTER))
+        val cardW = minOf(dp(ctx, CARD_W), ctx.resources.displayMetrics.widthPixels - dp(ctx, 24f))
+        root.addView(card, FrameLayout.LayoutParams(cardW, dp(ctx, CARD_H), Gravity.CENTER))
 
         // زر الإغلاق: absolute top-5 left-5
         val close = NativeStyle.iconView(ctx, ICON_XMARK, 16f, CLOSE_TXT)
