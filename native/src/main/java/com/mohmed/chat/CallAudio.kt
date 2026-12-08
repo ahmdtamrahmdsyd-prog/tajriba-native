@@ -331,6 +331,17 @@ class CallActivity : Activity() {
         }
     }
 
+    // محدش رد في ٤٥ ثانيه: نقول لم يتم الرد، نسجّل السطر، ونقفل زي واتساب
+    private val noAnswerTick = object : Runnable {
+        override fun run() {
+            if (connectedAt > 0L) return
+            statusView?.text = "لم يتم الرد"
+            Store.logCall(cid, "noanswer", 0)
+            CallAudio.end("ended")
+            ticker.postDelayed({ finish() }, 1400L)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         peer = intent.getStringExtra("peer_name").orEmpty().ifBlank { "مستخدم" }
@@ -369,6 +380,7 @@ class CallActivity : Activity() {
             },
             onEnd = {
                 // اللي بينهي المكالمه هو اللي بيكتب سطرها في الشات (سطر واحد لكل مكالمه)
+                ticker.removeCallbacks(noAnswerTick)
                 val secs = if (connectedAt > 0L) ((System.currentTimeMillis() - connectedAt) / 1000L).toInt() else 0
                 Store.logCall(cid, if (connectedAt > 0L) "answered" else "noanswer", secs)
                 CallAudio.end("ended")
@@ -381,6 +393,7 @@ class CallActivity : Activity() {
                 if (s == "متصل") {
                     if (connectedAt == 0L) {
                         connectedAt = System.currentTimeMillis()
+                        ticker.removeCallbacks(noAnswerTick)
                         ticker.removeCallbacks(tick)
                         ticker.post(tick)
                     }
@@ -426,6 +439,8 @@ class CallActivity : Activity() {
                         if (err != null) runOnUiThread { statusView?.text = err }
                     }
                 } else {
+                    ticker.removeCallbacks(noAnswerTick)
+                    ticker.postDelayed(noAnswerTick, 45000L)
                     CallAudio.startOutgoing(this, me, peer) { err ->
                         if (err != null) runOnUiThread { statusView?.text = err }
                     }
@@ -436,6 +451,7 @@ class CallActivity : Activity() {
 
     override fun onDestroy() {
         ticker.removeCallbacks(tick)
+        ticker.removeCallbacks(noAnswerTick)
         runCatching {
             val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
             am.mode = android.media.AudioManager.MODE_NORMAL
