@@ -366,6 +366,10 @@ object ChatScreen {
 
         // أول ما تفتح وكل ما تتبعت رساله: انزل على آخر رساله
         scroller.post { scroller.fullScroll(android.view.View.FOCUS_DOWN) }
+        // لما الكيبورد يفتح أو يقفل الشاشه بتتغير: انزل على آخر رساله زي واتساب
+        scroller.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
+            if (b - t != ob - ot) scroller.post { scroller.fullScroll(android.view.View.FOCUS_DOWN) }
+        }
         return root
     }
 
