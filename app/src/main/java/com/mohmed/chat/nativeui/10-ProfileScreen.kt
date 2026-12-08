@@ -1,5 +1,7 @@
 package com.mohmed.chat.nativeui
 
+import com.mohmed.chat.Theme
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.Gravity
@@ -17,27 +19,27 @@ import android.widget.TextView
  */
 object ProfileScreen {
 
-    const val SCRIM = 0xCC020617.toInt()        // bg-slate-950/80
-    const val CARD_TOP = 0xBF111827.toInt()     // rgba(17,24,39,.75)
-    const val CARD_BOT = 0xD90F172A.toInt()     // rgba(15,23,42,.85)
-    const val CARD_LINE = 0x14FFFFFF.toInt()    // border rgba(255,255,255,.08)
+    val SCRIM: Int get() = Theme.color("scrim", 0xCC020617.toInt()        // bg-slate-950/80)
+    val CARD_TOP: Int get() = Theme.color("card_top", 0xBF111827.toInt()     // rgba(17,24,39,.75))
+    val CARD_BOT: Int get() = Theme.color("card_bottom", 0xD90F172A.toInt()     // rgba(15,23,42,.85))
+    val CARD_LINE: Int get() = Theme.color("card_line", 0x14FFFFFF.toInt()    // border rgba(255,255,255,.08))
     const val CARD_SHADOW = 0xCC000000.toInt()  // shadow 0 20px 50px -10px rgba(0,0,0,.8)
     const val TITLE_LINE = 0xCC1E293B.toInt()   // slate-800/80
     const val WHITE = 0xFFFFFFFF.toInt()
-    const val AV_BG = 0xFF8B5CF6.toInt()        // bg-blue-600 → brand #7c3aed
-    const val AV_LINE = 0x80A78BFA.toInt()      // border-blue-400/50 → #8b5cf6
-    const val CAM_TOP = 0xFFA78BFA.toInt()      // neon-btn 135deg
-    const val CAM_BOT = 0xFF8B5CF6.toInt()
+    val AV_BG: Int get() = Theme.color("story_ring", 0xFF8B5CF6.toInt()        // bg-blue-600 → brand #7c3aed)
+    val AV_LINE: Int get() = Theme.color("row_avatar_line", 0x80A78BFA.toInt()      // border-blue-400/50 → #8b5cf6)
+    val CAM_TOP: Int get() = Theme.color("accent", 0xFFA78BFA.toInt()      // neon-btn 135deg)
+    val CAM_BOT: Int get() = Theme.color("accent_mid", 0xFF8B5CF6.toInt())
     const val CAM_GLOW = 0x1AA78BFA.toInt()     // brand purple glow
-    const val FIELD_BG = 0xFF0F172A.toInt()     // bg-slate-900
-    const val FIELD_LINE = 0xFF1E293B.toInt()   // border-slate-800
-    const val HINT = 0xFF64748B.toInt()         // placeholder
-    const val SAVE_TOP = 0xFFA78BFA.toInt()
-    const val SAVE_BOT = 0xFF8B5CF6.toInt()
+    val FIELD_BG: Int get() = Theme.color("field_bg", 0xFF0F172A.toInt()     // bg-slate-900)
+    val FIELD_LINE: Int get() = Theme.color("field_line", 0xFF1E293B.toInt()   // border-slate-800)
+    val HINT: Int get() = Theme.color("time", 0xFF64748B.toInt()         // placeholder)
+    val SAVE_TOP: Int get() = Theme.color("accent", 0xFFA78BFA.toInt())
+    val SAVE_BOT: Int get() = Theme.color("accent_mid", 0xFF8B5CF6.toInt())
     const val LOGOUT_BG = 0x664C0519.toInt()    // bg-rose-950/40
     const val LOGOUT_LINE = 0x80881337.toInt()  // border-rose-900/50
-    const val LOGOUT_TXT = 0xFFFB7185.toInt()   // text-rose-400
-    const val CLOSE_TXT = 0xFF94A3B8.toInt()    // text-slate-400
+    val LOGOUT_TXT: Int get() = Theme.color("red", 0xFFFB7185.toInt()   // text-rose-400)
+    val CLOSE_TXT: Int get() = Theme.color("muted", 0xFF94A3B8.toInt()    // text-slate-400)
     const val LOCK_BG = 0xFF1E293B.toInt()      // #1e293b (مقفول)
     const val LOCK_LINE = 0xFF334155.toInt()    // #334155
     const val LOCK_ON_BG = 0xFF3B0764.toInt()   // #3b0764 (مفعّل)
@@ -47,7 +49,7 @@ object ProfileScreen {
     const val ICON_XMARK = "\uF00D"
     const val ICON_CAMERA = "\uF030"
     const val ICON_CHECK = "\uF00C"
-    const val VERIFIED_TICK = 0xFF53BDEB.toInt()
+    val VERIFIED_TICK: Int get() = Theme.color("seen_tick", 0xFF53BDEB.toInt())
 
     private var sx = 1f
     private var sy = 1f

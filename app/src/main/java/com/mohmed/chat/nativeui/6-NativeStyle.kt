@@ -1,5 +1,7 @@
 package com.mohmed.chat.nativeui
 
+import com.mohmed.chat.Theme
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -25,26 +27,26 @@ import com.mohmed.chat.R
 object NativeStyle {
 
     // ===== الألوان =====
-    const val AUTH_BG = 0xFF05070F.toInt()
-    const val CARD_TOP = 0xF0151C2F.toInt()
-    const val CARD_BOTTOM = 0xF5090D1A.toInt()
-    const val CARD_STROKE = 0x2494A3B8.toInt()      // rgba(148,163,184,.14)
+    val AUTH_BG: Int get() = Theme.color("bg", 0xFF05070F.toInt())
+    val CARD_TOP: Int get() = Theme.color("card_top", 0xF0151C2F.toInt())
+    val CARD_BOTTOM: Int get() = Theme.color("card_bottom", 0xF5090D1A.toInt())
+    val CARD_STROKE: Int get() = Theme.color("card_line", 0x2494A3B8.toInt()      // rgba(148,163,184,.14))
     const val LOGO_BG = 0xFF0B1220.toInt()
     const val LOGO_STROKE = 0x1AFFFFFF.toInt()      // rgba(255,255,255,.10)
-    const val TITLE = 0xFFFFFFFF.toInt()
-    const val SUB = 0xFF8794AB.toInt()
-    const val SUB_AT = 0xFFA78BFA.toInt()
+    val TITLE: Int get() = Theme.color("title", 0xFFFFFFFF.toInt())
+    val SUB: Int get() = Theme.color("sub", 0xFF8794AB.toInt())
+    val SUB_AT: Int get() = Theme.color("sub_accent", 0xFFA78BFA.toInt())
     const val TAB_BG = 0xCC030712.toInt()           // rgba(3,7,18,.8)
     const val TAB_STROKE = 0x1F94A3B8.toInt()       // rgba(148,163,184,.12)
-    const val TAB_OFF = 0xFF93A0B8.toInt()
-    const val FIELD_BG = 0xB8020617.toInt()         // rgba(2,6,23,.72)
-    const val FIELD_STROKE = 0x2994A3B8.toInt()     // rgba(148,163,184,.16)
-    const val FIELD_TEXT = 0xFFFFFFFF.toInt()
-    const val FIELD_HINT = 0xFF5B6779.toInt()
-    const val FIELD_ICON = 0xFF64748B.toInt()
-    const val PURPLE = 0xFFA78BFA.toInt()
-    const val PURPLE_D = 0xFF7C3AED.toInt()
-    const val PURPLE_DD = 0xFF5B21B6.toInt()
+    val TAB_OFF: Int get() = Theme.color("muted", 0xFF93A0B8.toInt())
+    val FIELD_BG: Int get() = Theme.color("field_bg", 0xB8020617.toInt()         // rgba(2,6,23,.72))
+    val FIELD_STROKE: Int get() = Theme.color("field_line", 0x2994A3B8.toInt()     // rgba(148,163,184,.16))
+    val FIELD_TEXT: Int get() = Theme.color("title", 0xFFFFFFFF.toInt())
+    val FIELD_HINT: Int get() = Theme.color("time", 0xFF5B6779.toInt())
+    val FIELD_ICON: Int get() = Theme.color("time", 0xFF64748B.toInt())
+    val PURPLE: Int get() = Theme.color("accent", 0xFFA78BFA.toInt())
+    val PURPLE_D: Int get() = Theme.color("accent_dark", 0xFF7C3AED.toInt())
+    val PURPLE_DD: Int get() = Theme.color("accent_deep", 0xFF5B21B6.toInt())
 
     fun dp(ctx: Context, v: Float): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics)

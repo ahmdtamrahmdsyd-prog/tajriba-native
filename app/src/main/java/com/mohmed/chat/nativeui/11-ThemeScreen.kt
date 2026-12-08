@@ -1,5 +1,7 @@
 package com.mohmed.chat.nativeui
 
+import com.mohmed.chat.Theme
+
 import android.content.Context
 import com.mohmed.chat.R
 import android.graphics.Bitmap
@@ -28,30 +30,30 @@ import android.widget.TextView
  */
 object ThemeScreen {
 
-    const val SCRIM = 0xCC020617.toInt()
-    const val CARD_TOP = 0xF7161C30.toInt()   // rgba(22,28,48,.97)
-    const val CARD_BOT = 0xFB090C18.toInt()   // rgba(9,12,24,.985)
-    const val CARD_LINE = 0x2994A3B8.toInt()  // rgba(148,163,184,.16)
+    val SCRIM: Int get() = Theme.color("scrim", 0xCC020617.toInt())
+    val CARD_TOP: Int get() = Theme.color("card_top", 0xF7161C30.toInt()   // rgba(22,28,48,.97))
+    val CARD_BOT: Int get() = Theme.color("card_bottom", 0xFB090C18.toInt()   // rgba(9,12,24,.985))
+    val CARD_LINE: Int get() = Theme.color("card_line", 0x2994A3B8.toInt()  // rgba(148,163,184,.16))
     const val HEAD_LINE = 0x1F94A3B8.toInt()  // rgba(148,163,184,.12)
     const val HEAD_GLOW = 0x618B5CF6.toInt()  // radial rgba(124,58,237,.38)
     const val WHITE = 0xFFFFFFFF.toInt()
     const val SLATE_400 = 0xFF94A3B8.toInt()
     const val SLATE_700 = 0xFF334155.toInt()
-    const val TAG_TXT = 0xFFC4B5FD.toInt()
+    val TAG_TXT: Int get() = Theme.color("accent_soft", 0xFFC4B5FD.toInt())
     const val UPLOAD_TXT = 0xFFC4B5FD.toInt()
-    const val SEC_TXT = 0xFF8B97AD.toInt()
-    const val ICO_TOP = 0xFFA78BFA.toInt()
-    const val ICO_BOT = 0xFF7C3AED.toInt()
+    val SEC_TXT: Int get() = Theme.color("sub", 0xFF8B97AD.toInt())
+    val ICO_TOP: Int get() = Theme.color("accent", 0xFFA78BFA.toInt())
+    val ICO_BOT: Int get() = Theme.color("accent_dark", 0xFF7C3AED.toInt())
     const val ICO_GLOW = 0xF28B5CF6.toInt()
     const val TILE_LINE = 0x2E94A3B8.toInt()  // rgba(148,163,184,.18)
-    const val TILE_ON_LINE = 0xFFA78BFA.toInt()
+    val TILE_ON_LINE: Int get() = Theme.color("accent", 0xFFA78BFA.toInt())
     const val TILE_ON_RING = 0xCCA78BFA.toInt()
-    const val CHECK_BG = 0xFF8B5CF6.toInt()
+    val CHECK_BG: Int get() = Theme.color("story_ring", 0xFF8B5CF6.toInt())
     const val PEER_BG = 0xF0141820.toInt()    // rgba(20,24,32,.94)
     const val PEER_LINE = 0x3394A3B8.toInt()
-    const val ME_TOP = 0xFF9B6BFB.toInt()
-    const val ME_BOT = 0xFF7C3AED.toInt()
-    const val RESET_TXT = 0xFF94A3B8.toInt()
+    val ME_TOP: Int get() = Theme.color("accent_light", 0xFF9B6BFB.toInt())
+    val ME_BOT: Int get() = Theme.color("accent_dark", 0xFF7C3AED.toInt())
+    val RESET_TXT: Int get() = Theme.color("muted", 0xFF94A3B8.toInt())
     const val RESET_BG = 0xB30F172A.toInt()
     const val RESET_LINE = 0x2494A3B8.toInt()
 
