@@ -66,21 +66,13 @@ class ChatRoomActivity : Activity() {
     private fun loadPeerCard() {
         if (peerLoaded || peerUid.isBlank()) return
         peerLoaded = true
-        Store.db.collection("users").document(peerUid).get()
-            .addOnSuccessListener { doc ->
-                val uname = doc.getString("username")
-                if (uname.isNullOrBlank()) return@addOnSuccessListener
-                com.google.firebase.database.FirebaseDatabase.getInstance()
-                    .getReference("chat_users").child(uname)
-                    .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
-                        override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
-                            peerAvatar = decodeAvatarB64(s.child("avatar").getValue(String::class.java))
-                            peerVerified = s.child("verified").getValue(Boolean::class.java) ?: false
-                            if (alive) render()
-                        }
-                        override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
-                    })
-            }
+        // الصوره والتوثيق من chat_users/<@name> زي الويب (مش من users، اللي مفاتيحه uid)
+        val name = peerName.ifBlank { Store.canon(peerUid) }
+        Store.readChatUser(name) { av, ver ->
+            peerAvatar = decodeAvatarB64(av)
+            peerVerified = ver
+            if (alive) render()
+        }
     }
 
     override fun onDestroy() { alive = false; super.onDestroy() }
@@ -425,4 +417,5 @@ class AdminActivity : Activity() {
 }
 
 /** فك صورة الأفاتار (base64 من الريال تايم) إلى Bitmap. */
+
 
