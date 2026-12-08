@@ -45,6 +45,9 @@ class ChatRoomActivity : Activity() {
     private var peerVerified: Boolean = false
     private var peerLoaded = false
     private var msgs: List<Map<String, Any?>> = emptyList()
+    private var iBlockedThem = false
+    private var theyBlockedMe = false
+    private var blocksListening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,12 +65,40 @@ class ChatRoomActivity : Activity() {
                     Store.meName = row.username
                     Store.presence(row.username, true)
                     CallRing.attach(this, row.username)
+                    listenBlocks()
                 }
             }
         } else {
             CallRing.attach(this, Store.meName)
+            listenBlocks()
         }
         loadPeerCard()
+    }
+
+    /** الحظر زي الويب بالحرف: chat_blocks/<me>/<peer> وchat_blocks/<peer>/<me>. */
+    private fun listenBlocks() {
+        if (blocksListening) return
+        val me = Store.canon(Store.meName)
+        val peer = Store.canon(peerName)
+        if (Store.meName.isBlank() || peerName.isBlank()) return
+        blocksListening = true
+        val db = com.google.firebase.database.FirebaseDatabase
+            .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+            .getReference("chat_blocks")
+        db.child(me).child(peer).addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                iBlockedThem = s.value == true
+                if (alive) render()
+            }
+            override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+        })
+        db.child(peer).child(me).addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+            override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
+                theyBlockedMe = s.value == true
+                if (alive) render()
+            }
+            override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+        })
     }
 
     /** صورة وتوثيق الطرف التاني من chat_users/<username> زي الويب. */
@@ -101,7 +132,9 @@ class ChatRoomActivity : Activity() {
                 media = media
             )
         }
+        val blockedNow = iBlockedThem || theyBlockedMe
         val model = ChatScreen.Model(
+            blocked = blockedNow,
             peerName = peerName,
             status = "متصل الآن",
             online = true,
@@ -118,10 +151,27 @@ class ChatRoomActivity : Activity() {
             startActivity(Intent(this, ThemeActivity::class.java))
         }
         root.findText(ChatScreen.ICON_PHONE)?.setOnClickListener {
-            startActivity(Intent(this, CallActivity::class.java).apply {
-                putExtra("peer_name", peerName)
-                putExtra("incoming", false)
-            })
+            runCatching {
+                startActivity(Intent(this, CallActivity::class.java).apply {
+                    putExtra("peer_name", peerName)
+                    putExtra("incoming", false)
+                })
+            }.onFailure {
+                Toast.makeText(this, "مش قادر أبدأ المكالمة دلوقتي، جرّب تاني", Toast.LENGTH_SHORT).show()
+            }
+        }
+        // الحظر: بيقلب chat_blocks/<me>/<peer> زي زر الويب
+        root.findText(if (blockedNow) "إلغاء الحظر" else "حظر")?.setOnClickListener {
+            runCatching {
+                com.google.firebase.database.FirebaseDatabase
+                    .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+                    .getReference("chat_blocks")
+                    .child(Store.canon(Store.meName))
+                    .child(Store.canon(peerName))
+                    .setValue(!iBlockedThem)
+            }.onFailure {
+                Toast.makeText(this, "مش قادر أغيّر الحظر دلوقتي", Toast.LENGTH_SHORT).show()
+            }
         }
 
         // المشبك: اختيار صوره، ضغطها زي الويب، وبعدين إرسالها كـtype=image
@@ -146,6 +196,21 @@ class ChatRoomActivity : Activity() {
         ed.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND) { send(ed); true } else false
         }
+        // المايك بيبقى زرار إرسال أول ما يكتب حرف، ويرجع مايك لو الحقل فضي
+        val micBtn = root.findText(ChatScreen.ICON_MIC)
+        ed.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val has = !s.isNullOrBlank()
+                micBtn?.text = if (has) ChatScreen.ICON_SEND else ChatScreen.ICON_MIC
+            }
+        })
+        micBtn?.setOnClickListener {
+            if (!ed.text.isNullOrBlank()) send(ed)
+            else Toast.makeText(this, "الرسايل الصوتيه لسه مش متاحه", Toast.LENGTH_SHORT).show()
+        }
+
         parent.removeViewAt(idx)
         parent.addView(ed, idx, lp)
     }
