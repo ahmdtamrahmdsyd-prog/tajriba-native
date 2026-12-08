@@ -164,7 +164,7 @@ class ChatRoomActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQ_IMG || resultCode != Activity.RESULT_OK) return
         val uri = data?.data ?: return
-        Toast.makeText(this, "بيتم ضغط الصورة وإرسالها…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "بيتم تجهيز الصورة…", Toast.LENGTH_SHORT).show()
         Thread {
             val dataUrl = ChatMedia.compress(this, uri)
             runOnUiThread {
@@ -172,8 +172,10 @@ class ChatRoomActivity : Activity() {
                     Toast.makeText(this, "مش قادر أقرا الصورة دي، جرّب صورة تانية.", Toast.LENGTH_LONG).show()
                     return@runOnUiThread
                 }
-                Store.sendMedia(chatId, Store.meName, peerUid, "image", dataUrl) { err ->
-                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                ChatMedia.confirm(this, dataUrl) {
+                    Store.sendMedia(chatId, Store.meName, peerUid, "image", dataUrl) { err ->
+                        if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }.start()
