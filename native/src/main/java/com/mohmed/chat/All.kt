@@ -117,6 +117,7 @@ class ChatListActivity : Activity() {
         content = FrameLayout(this)
         content.setBackgroundColor(0xFF030712.toInt())
         setContentView(content)
+        Flags.load(this) { if (alive) render() }
         Store.myProfile { row -> if (alive) { me = row; render() } }
         Store.listenChats(Store.uid() ?: "") { list -> if (alive) { chats = list; render() } }
     }
@@ -155,9 +156,9 @@ class ChatListActivity : Activity() {
                     })
                 }
             },
-            onNewChat = { startActivity(Intent(this, NewChatActivity::class.java)) },
-            onSearch = { startActivity(Intent(this, NewChatActivity::class.java)) },
-            onProfile = { startActivity(Intent(this, ProfileActivity::class.java)) }
+            onNewChat = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
+            onSearch = { if (Flags.on("newChat")) startActivity(Intent(this, NewChatActivity::class.java)) },
+            onProfile = { if (Flags.on("profile")) startActivity(Intent(this, ProfileActivity::class.java)) }
         )))
     }
 }
