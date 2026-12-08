@@ -149,6 +149,41 @@ class NativeLoginActivity : Activity() {
             }
         }
 
+        // الاسم متاح ولا لأ: بنسأل وانت بتكتب (بعد وقفه قصيره) مش بعد ما تخلص
+        var userStatus: TextView? = null
+        if (registerMode && user != null) {
+            val ubox = user.parent as? ViewGroup
+            val uform = ubox?.parent as? ViewGroup
+            if (ubox != null && uform != null) {
+                val st = NativeStyle.text(this, "", 10.5f, 0xFF94A3B8.toInt(), 700)
+                st.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+                st.setPadding(NativeStyle.dpi(this, 16f), 0, NativeStyle.dpi(this, 16f), 0)
+                val stLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NativeStyle.dpi(this, 20f))
+                stLp.topMargin = NativeStyle.dpi(this, 6f)
+                uform.addView(st, uform.indexOfChild(ubox) + 1, stLp)
+                userStatus = st
+                val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                var pending: Runnable? = null
+                user.addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                    override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                    override fun afterTextChanged(s: Editable?) {
+                        pending?.let { handler.removeCallbacks(it) }
+                        val raw = s?.toString().orEmpty().trim()
+                        if (raw.isEmpty()) { st.text = ""; return }
+                        val job = Runnable {
+                            Store.checkUsername(raw) { ok, msg ->
+                                st.text = msg
+                                st.setTextColor(if (ok) 0xFF4ADE80.toInt() else 0xFFF87171.toInt())
+                            }
+                        }
+                        pending = job
+                        handler.postDelayed(job, 450)
+                    }
+                })
+            }
+        }
+
         user?.imeOptions = EditorInfo.IME_ACTION_NEXT
         pass?.imeOptions = EditorInfo.IME_ACTION_DONE
         pass?.setOnEditorActionListener { _, actionId, _ ->
@@ -170,8 +205,9 @@ class NativeLoginActivity : Activity() {
                 Toast.makeText(this, "كلمتا المرور مش متطابقتين", Toast.LENGTH_LONG).show()
                 return
             }
-            if (p.length < 6) {
-                Toast.makeText(this, "كلمة المرور لازم ٦ حروف على الأقل", Toast.LENGTH_LONG).show()
+            val weak = Store.weakPassword(u, p)
+            if (weak != null) {
+                Toast.makeText(this, weak, Toast.LENGTH_LONG).show()
                 return
             }
         }

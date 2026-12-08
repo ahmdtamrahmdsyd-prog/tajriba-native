@@ -309,6 +309,7 @@ class ProfileActivity : Activity() {
                     }
                 })
             }
+            root.findText(ProfileScreen.ICON_XMARK)?.setOnClickListener { finish() }
             root.findText(m.logoutLabel)?.setOnClickListener {
                 Store.signOut()
                 startActivity(Intent(this, NativeLoginActivity::class.java).apply {
@@ -326,7 +327,11 @@ class ThemeActivity : Activity() {
         super.onCreate(savedInstanceState)
         val root = ThemeScreen.build(this, ThemeScreen.Model())
         setContentView(root)
-        root.findText(ThemeScreen.Model().resetLabel)?.setOnClickListener { finish() }
+        root.findText(ThemeScreen.ICON_XMARK)?.setOnClickListener { finish() }
+        // زرار الإعاده مش بيقفل الشاشه: بيقول بصراحه إن التغيير لسه مش متاح
+        root.findText(ThemeScreen.Model().resetLabel)?.setOnClickListener {
+            android.widget.Toast.makeText(this, "تغيير الخلفيه لسه مش متاح في النسخه دي", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 }
 
@@ -359,6 +364,7 @@ class NewChatActivity : Activity() {
                 if (actionId == EditorInfo.IME_ACTION_GO) { start(ed.text.toString()); true } else false
             }
         }
+        root.findText(NewChatScreen.ICON_XMARK)?.setOnClickListener { finish() }
         root.findText(m.actionLabel)?.setOnClickListener { start(ed?.text?.toString() ?: query) }
     }
 
