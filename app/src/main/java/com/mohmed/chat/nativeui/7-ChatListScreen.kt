@@ -135,6 +135,49 @@ object ChatListScreen {
         }
     }
 
+    /** علامة التوثيق: دايره مسننه بلون الأكسنت وجواها صح أبيض — مرسومه بالكود مش من فونت. */
+    private class VerifiedBadge(ctx: Context, private val side: Int, private val tint: Int) : View(ctx) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val star = android.graphics.Path()
+        private val check = android.graphics.Path()
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            setMeasuredDimension(side, side)
+        }
+
+        override fun onDraw(c: android.graphics.Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val r = Math.min(w, h) / 2f
+            val teeth = 11
+            star.reset()
+            for (i in 0 until teeth * 2) {
+                val ang = Math.toRadians(i * 180.0 / teeth - 90.0)
+                val rr = if (i % 2 == 0) r else r * 0.82f
+                val x = cx + (Math.cos(ang) * rr).toFloat()
+                val y = cy + (Math.sin(ang) * rr).toFloat()
+                if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+            }
+            star.close()
+            p.style = android.graphics.Paint.Style.FILL
+            p.color = tint
+            c.drawPath(star, p)
+
+            check.reset()
+            check.moveTo(cx - r * 0.44f, cy + r * 0.04f)
+            check.lineTo(cx - r * 0.10f, cy + r * 0.36f)
+            check.lineTo(cx + r * 0.46f, cy - r * 0.34f)
+            p.style = android.graphics.Paint.Style.STROKE
+            p.strokeWidth = Math.max(1.6f, r * 0.26f)
+            p.strokeCap = android.graphics.Paint.Cap.ROUND
+            p.strokeJoin = android.graphics.Paint.Join.ROUND
+            p.color = 0xFFFFFFFF.toInt()
+            c.drawPath(check, p)
+        }
+    }
+
     fun build(ctx: Context, m: Model, h: Handlers = Handlers()): View {
         val s = NativeStyle
         val root = FrameLayout(ctx)
