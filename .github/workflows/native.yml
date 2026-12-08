@@ -43,6 +43,7 @@ jobs:
           cp $S/nativeui/13-StoryViewerV2.kt "$D/StoryViewerV2.kt"
           cp $S/nativeui/CallsScreen.kt $S/nativeui/NewChatScreen.kt $S/nativeui/MediaConfirmScreen.kt "$D/"
           cp app/src/main/res/drawable/pat_*.xml native/src/main/res/drawable/
+          sed -i 's|<activity android:name=".NewChatActivity"|<activity android:name=".AdminActivity" android:exported="false" />\n        <activity android:name=".NewChatActivity"|' native/src/main/AndroidManifest.xml
           cat > native/src/main/res/values/styles.xml <<'XML'
           <resources>
             <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
