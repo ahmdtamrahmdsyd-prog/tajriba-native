@@ -1,33 +1,3 @@
-    /** مكالمة واردة: بنسمع عقدة calls في الريال تايم (فايرستور بيمنع القراءة هناك). */
-    private fun listenIncomingCalls(uname: String) {
-        if (callsListening) return
-        callsListening = true
-        com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-            .getReference("calls")
-            .orderByChild("callee").equalTo(uname)
-            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
-                override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
-                    for (child in snap.children) {
-                        val state = child.child("state").getValue(String::class.java) ?: continue
-                        if (state != "ringing") continue
-                        val id = child.key ?: continue
-                        if (id == shownCallId) continue
-                        shownCallId = id
-                        val caller = child.child("callerName").getValue(String::class.java)
-                            ?: child.child("caller").getValue(String::class.java) ?: "مستخدم"
-                        try {
-                            startActivity(Intent(this@ChatListActivity, IncomingCallActivity::class.java).apply {
-                                putExtra("call_id", id)
-                                putExtra("caller_name", caller)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            })
-                        } catch (e: Exception) { }
-                    }
-                }
-                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
-            })
-    }
-
 package com.mohmed.chat
 
 import android.app.Activity
@@ -225,31 +195,41 @@ class ChatListActivity : Activity() {
     private var chats: List<ChatRow> = emptyList()
     private var callsListening = false
     private var shownCallId: String? = null
-    private val peerInfo = HashMap<String, Pair<android.graphics.Bitmap?, Boolean>>()
 
-    /** مكالمة واردة: بنسمع مستندات calls اللي callee بتاعي وحالتها ringing. */
+    /** مكالمة واردة من عقدة calls في الريال تايم (فايرستور بيمنع القراءة). */
     private fun listenIncomingCalls(uname: String) {
-        if (callsReg != null) return
-        callsReg = Store.db.collection("calls")
-            .whereEqualTo("callee", uname)
-            .whereEqualTo("state", "ringing")
-            .addSnapshotListener { snap, _ ->
-                val doc = snap?.documents?.lastOrNull() ?: return@addSnapshotListener
-                if (doc.id == shownCallId) return@addSnapshotListener
-                shownCallId = doc.id
-                val caller = doc.getString("callerName") ?: doc.getString("caller") ?: "مستخدم"
-                try {
-                    startActivity(Intent(this, IncomingCallActivity::class.java).apply {
-                        putExtra("call_id", doc.id)
-                        putExtra("caller_name", caller)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    })
-                } catch (e: Exception) { }
-            }
+        if (callsListening) return
+        callsListening = true
+        com.google.firebase.database.FirebaseDatabase
+            .getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
+            .getReference("calls")
+            .orderByChild("callee").equalTo(Store.canon(uname))
+            .addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(snap: com.google.firebase.database.DataSnapshot) {
+                    for (child in snap.children) {
+                        val state = child.child("state").getValue(String::class.java) ?: continue
+                        if (state != "ringing") continue
+                        val id = child.key ?: continue
+                        if (id == shownCallId) continue
+                        shownCallId = id
+                        val caller = child.child("callerName").getValue(String::class.java)
+                            ?: child.child("caller").getValue(String::class.java) ?: "مستخدم"
+                        try {
+                            startActivity(Intent(this@ChatListActivity, IncomingCallActivity::class.java).apply {
+                                putExtra("call_id", id)
+                                putExtra("caller_name", caller)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            })
+                        } catch (e: Exception) { }
+                    }
+                }
+                override fun onCancelled(e: com.google.firebase.database.DatabaseError) {}
+            })
     }
+
     private val peerTried = HashSet<String>()
 
-    /** الصورة والتوثيق من نفس المكان اللي الويب بيقرأ منه: chat_users/<username> */
+    /** الصورة والتوثيق من نفس المكان اللي الويب بيقرأ منه: chat_users/@username */
     private fun loadPeer(uname: String) {
         if (peerTried.contains(uname)) return
         peerTried.add(uname)
@@ -385,8 +365,8 @@ class ChatRoomActivity : Activity() {
             .addOnSuccessListener { doc ->
                 val uname = doc.getString("username")
                 if (uname.isNullOrBlank()) return@addOnSuccessListener
-                com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-                    .getReference("chat_users").child(Store.canon(uname))
+                com.google.firebase.database.FirebaseDatabase.getInstance()
+                    .getReference("chat_users").child(uname)
                     .addListenerForSingleValueEvent(object : com.google.firebase.database.ValueEventListener {
                         override fun onDataChange(s: com.google.firebase.database.DataSnapshot) {
                             peerAvatar = decodeAvatarB64(s.child("avatar").getValue(String::class.java))
@@ -816,8 +796,7 @@ class IncomingCallActivity : Activity() {
     private fun finishCall(state: String) {
         try { ringtone?.stop() } catch (e: Exception) { }
         if (callId.isNotBlank()) {
-            com.google.firebase.database.FirebaseDatabase.getInstance("https://mohmed-e9bc6-default-rtdb.firebaseio.com")
-                .getReference("calls").child(callId).child("state").setValue(state)
+            Store.db.collection("calls").document(callId).update("state", state)
         }
         if (state == "accepted") {
             Toast.makeText(this, "الصوت في المكالمة لسه مش متاح في النسخة دي", Toast.LENGTH_LONG).show()
