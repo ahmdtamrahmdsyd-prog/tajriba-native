@@ -24,9 +24,23 @@ object Auth {
 
     /** بيقرأ مفتاح تفعيل الحسابات لايف: أي تغيير من لوحة الأدمن يوصل في نفس الثانية. */
     fun watch() {
-        db.collection("app_config").document("accounts").addSnapshotListener { snap, _ ->
-            enabled = snap?.getBoolean("enabled") ?: true
+        db.collection("users").document(ADMIN_UID).addSnapshotListener { snap, _ ->
+            if (snap != null) enabled = snap.getBoolean("accountsOn") ?: true
         }
+    }
+
+    /** قراءة المفتاح قبل ما نكمّل دخول أو تسجيل (مسموحة لأي مستخدم مسجل). */
+    fun checkEnabled(onResult: (Boolean) -> Unit) {
+        db.collection("users").document(ADMIN_UID).get()
+            .addOnSuccessListener { snap ->
+                enabled = snap.getBoolean("accountsOn") ?: true
+                onResult(enabled)
+            }
+            .addOnFailureListener { onResult(enabled) }
+    }
+
+    fun signOut() {
+        try { auth.signOut() } catch (e: Exception) { }
     }
 
     fun isEnabled(): Boolean = enabled
