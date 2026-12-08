@@ -59,9 +59,16 @@ object NewChatScreen {
             strokeColor = CARD_STROKE, strokeWidthPx = NativeStyle.dp(ctx, 1f),
             glowColor = 0x99000000.toInt(), glowDy = NativeStyle.dp(ctx, 24f),
             glowBlur = NativeStyle.dp(ctx, 60f), glowSpread = 0f)
-        val ncLp = box(ctx, 342f, 232f, 24f, 306f, card)
-        val ncMax = ctx.resources.displayMetrics.widthPixels - (24 * ctx.resources.displayMetrics.density).toInt()
-        if (ncLp.width > ncMax) ncLp.width = ncMax
+        // الكارت في نص الشاشه: عرضه بيقصر لو الشاشه أضيق، ومسافات متساويه يمين وشمال
+        card.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        val dm = ctx.resources.displayMetrics
+        val screenW = dm.widthPixels
+        val screenH = dm.heightPixels
+        val cardW = minOf(NativeStyle.dpi(ctx, 342f), screenW - NativeStyle.dpi(ctx, 32f))
+        val cardH = minOf(NativeStyle.dpi(ctx, 232f), screenH - NativeStyle.dpi(ctx, 80f))
+        val ncLp = FrameLayout.LayoutParams(cardW, cardH)
+        ncLp.leftMargin = (screenW - cardW) / 2
+        ncLp.topMargin = (screenH - cardH) / 2
         root.addView(card, ncLp)
 
         // زر الإغلاق (شمال الكارت)
